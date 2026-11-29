@@ -1,5 +1,16 @@
 # Next actions — ordered execution plan
 
+## First task for the incoming agent
+
+After Gate 0, the first engineering assignment is a **read-only boundary audit of the confidential gameplay integration**, not graphics or more general documentation:
+1. Inspect the Arena V4 and neutral BLACKSITE controller, preparation, transaction-intent, durable journal, receipt-recovery and public-reader modules; inspect the exact ABIs/runtime pins and compare each action against the deployed contracts.
+2. Map the full state machine for create/open → prepare/encrypt → exact review → one explicit wallet dispatch → canonical receipt → authenticated current state. Identify every missing state and negative path.
+3. Prioritize the documented missing Arena V4 browser-side own-spent private-state recovery. It must use participant-authorized decryption, never expose plaintext to the public UI, never read the opponent's private handle and fail closed on mismatch.
+4. Add tests for the missing cases and run the exact full CI. Do not enable default signing. Real wallet acceptance remains an owner-controlled session, not a synthetic test.
+5. Only after this boundary is proven should the incoming agent arrange real wallet acceptance and independent novice playtests.
+
+This is the continuation point. Do not restart design/architecture from scratch, re-deploy the contracts, replay a completed match/mission, or merge R36 before its assets and licenses are audited.
+
 ## Gate 0: re-establish source of truth
 - Fetch current branch HEAD, PR #5, open workflow runs and recent failed/superseded jobs.
 - Inspect changes since last documented green commit.
