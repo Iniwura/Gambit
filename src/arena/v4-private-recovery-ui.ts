@@ -122,8 +122,9 @@ export function mountArenaV4PrivateRecovery():void{
     accountLabel.textContent='Wallet authorization changed. Reconnect to continue.';
     status.textContent=reason;
   };
-  const fillWallets=()=>{
-    choices=discovery.refresh() as Choice[];
+  const renderWallets=()=>{
+    choices=discovery.list() as Choice[];
+    const selectedId=walletSelect.value;
     walletSelect.replaceChildren();
     const first=document.createElement('option');first.value='';first.textContent='Select an injected wallet';
     walletSelect.append(first);
@@ -132,6 +133,11 @@ export function mountArenaV4PrivateRecovery():void{
       option.value=choice.id;option.textContent=choice.label;
       walletSelect.append(option);
     }
+    if(choices.some(choice=>choice.id===selectedId))walletSelect.value=selectedId;
+  };
+  const refreshWallets=()=>{
+    discovery.refresh();
+    renderWallets();
     status.textContent=choices.length?'Select your wallet, then connect.':'No injected wallet was detected.';
   };
   const detachWallet=()=>{
@@ -155,16 +161,16 @@ export function mountArenaV4PrivateRecovery():void{
     stop();controller=new AbortController();return controller;
   };
 
-  discovery.subscribe(()=>fillWallets());
-  fillWallets();
+  discovery.subscribe(renderWallets);
+  refreshWallets();
   launch.addEventListener('click',()=>{
     focusBefore=document.activeElement instanceof HTMLElement?document.activeElement:null;
     open=true;overlay.hidden=false;launch.setAttribute('aria-expanded','true');
     element<HTMLElement>(overlay,'gambit-v4-recovery-title').focus();
-    fillWallets();
+    refreshWallets();
   });
   element<HTMLButtonElement>(overlay,'gambit-v4-recovery-close').addEventListener('click',close);
-  element<HTMLButtonElement>(overlay,'gambit-v4-recovery-refresh').addEventListener('click',fillWallets);
+  element<HTMLButtonElement>(overlay,'gambit-v4-recovery-refresh').addEventListener('click',refreshWallets);
   walletSelect.addEventListener('change',()=>{
     detachWallet();
     const choice=choices.find(item=>item.id===walletSelect.value);
