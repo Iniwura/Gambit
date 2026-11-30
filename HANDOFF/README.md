@@ -11,16 +11,17 @@ Recorded Zama Season 5 deadline: 2026-12-14; verify current official rules.
 1. ../AGENTS.md
 2. ../docs/GAMBIT_MASTER_SCOPE.md
 3. ../docs/STATUS.md
-4. ../docs/BUILD_LOG.md
-5. ../docs/GAME_ARCHITECTURE_V1.md
-6. ../docs/STAGE_1_PLAYER_ACCEPTANCE_PROTOCOL.md
-7. CURRENT_STATE.md
-8. ARCHITECTURE_AND_GAMEPLAY.md
-9. DESIGN_DIRECTION.md
-10. ASSETS_AND_PROVENANCE.md
-11. AGENTS_AND_TOOLCHAIN.md
-12. ENVIRONMENT_AND_SECURITY.md
-13. NEXT_ACTIONS.md
+4. ACCEPTANCE_CHECKPOINT_2026-11-30.md — latest 4/4 CI result and remaining owner-controlled D1/D2 gates
+5. ../docs/BUILD_LOG.md
+6. ../docs/GAME_ARCHITECTURE_V1.md
+7. ../docs/STAGE_1_PLAYER_ACCEPTANCE_PROTOCOL.md
+8. CURRENT_STATE.md
+9. ARCHITECTURE_AND_GAMEPLAY.md
+10. DESIGN_DIRECTION.md
+11. ASSETS_AND_PROVENANCE.md
+12. AGENTS_AND_TOOLCHAIN.md
+13. ENVIRONMENT_AND_SECURITY.md
+14. NEXT_ACTIONS.md
 
 This is a context/navigation pack, not a duplicate of the source tree. Source, tests, contracts, evidence manifests and assets remain in their existing paths/branches. Clone the engineering branch; do not use an old ZIP as source of truth.
 
