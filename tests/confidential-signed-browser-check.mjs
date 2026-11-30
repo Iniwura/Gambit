@@ -59,7 +59,11 @@ try{
     await page.exposeFunction('__fixtureDispatch',p=>{assert.equal(submitted,null,'no second dispatch');submitted=p;return TX;});
     const counter=abi.encodeFunctionResult(mode==='arena'?'nextMatchId':'nextMissionId',[1n]),slot=mode==='blacksite'?abi.encodeFunctionResult('activeMission',[0n]):null;
     const selectors={counter:abi.getFunction(mode==='arena'?'nextMatchId':'nextMissionId').selector,slot:mode==='blacksite'?abi.getFunction('activeMission').selector:null};
-    await page.addInitScript(({A,H,code,counter,slot,selectors,KEY})=>{
+    const matchReads=mode==='arena'?{
+     [abi.getFunction('matchStatus').selector]:abi.encodeFunctionResult('matchStatus',[A,B,1,false,false,0,0]),
+     [abi.getFunction('roundStatus').selector]:abi.encodeFunctionResult('roundStatus',[100000,186400,false,false,false,false,0])
+    }:{};
+    await page.addInitScript(({A,H,code,counter,slot,selectors,KEY,matchReads})=>{
      const calls=[],listeners=new Map();
      const block={number:'0x2a',hash:H,parentHash:H,timestamp:'0x186a1',nonce:'0x0000000000000000',difficulty:'0x0',gasLimit:'0x3b9aca00',gasUsed:'0x0',miner:A,extraData:'0x',transactions:[],baseFeePerGas:'0x13'};
      const wallet={async request({method,params=[]}){
@@ -70,7 +74,7 @@ try{
        case 'eth_blockNumber':return '0x2a';
        case 'eth_getBlockByNumber':return block;
        case 'eth_getCode':return code;
-       case 'eth_call':{const selector=params[0].data.slice(0,10);if(selector===selectors.counter)return counter;if(selector===selectors.slot)return slot;throw Error('unexpected selector '+selector);}
+       case 'eth_call':{const selector=params[0].data.slice(0,10);if(selector===selectors.counter)return counter;if(selector===selectors.slot)return slot;if(Object.hasOwn(matchReads,selector))return matchReads[selector];throw Error('unexpected selector '+selector);}
        case 'eth_estimateGas':return '0x16e360';
        case 'eth_gasPrice':return '0x28';
        case 'eth_maxPriorityFeePerGas':return '0x2';
@@ -85,7 +89,7 @@ try{
       }
      },on(event,fn){if(!listeners.has(event))listeners.set(event,new Set());listeners.get(event).add(fn)},removeListener(event,fn){listeners.get(event)?.delete(fn)}};
      Object.defineProperty(window,'ethereum',{value:wallet,configurable:true});window.__walletCalls=calls;
-    },{A,H,code:artifact.code,counter,slot,selectors,KEY});
+    },{A,H,code:artifact.code,counter,slot,selectors,KEY,matchReads});
     async function open(){
      await page.goto(ROOT,{waitUntil:'networkidle',timeout:45000});
      await page.locator('#game-state[data-phase="intro"]').waitFor({timeout:20000});
@@ -120,6 +124,17 @@ try{
     assert.equal(await button('prepare').isDisabled(),true);
     assert.equal((await page.evaluate(()=>window.__walletCalls)).filter(x=>x==='eth_sendTransaction').length,0);
     assert.ok(external.includes('https://ethereum-sepolia-rpc.publicnode.com')&&external.includes('https://gateway.tenderly.co'));
+    if(mode==='arena'){
+     await button('find').click();await field('wallet').selectOption({index:1});await button('inspect').click();
+     await panel.getByText(/Sepolia account: 0x1111111111111111111111111111111111111111/).waitFor();
+     await button('read').click();await panel.getByText('Plan your squad',{exact:true}).waitFor();
+     const stake=panel.locator('[data-order="stake"]');
+     assert.deepEqual(await stake.locator('option').allTextContents(),['None']);
+     assert.equal(await button('private-recover').isDisabled(),true,'separate research flag absent');
+     assert.equal(await button('prepare').isEnabled(),true,'ordinary orders remain available');
+     assert.equal((await page.evaluate(()=>window.__walletCalls)).filter(x=>x==='eth_signTypedData_v4'||x==='eth_sendTransaction').length,0);
+     console.log('GAMBIT_PRIVATE_ACTIVATION_DEFAULT_GATE '+JSON.stringify({viewport:label,unknownActivationBlocked:true,ordinaryOrdersAvailable:true,signatures:0,writes:0}));
+    }
     assert.deepEqual(errors,[]);
     console.log('GAMBIT_CONFIDENTIAL_SIGNED_BROWSER_FIXTURE '+JSON.stringify({mode,viewport:label,syntheticWalletCalls:1,reviewBeforeDispatch:true,reloadRecovery:true,twoProviderFixtures:true,realTransactions:0}));
    }finally{await ctx.close();}
