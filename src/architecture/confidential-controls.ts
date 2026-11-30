@@ -3,13 +3,12 @@ import {confidentialPlayerGuide,CONFIDENTIAL_BRIEF} from './confidential-player-
 import {startingSquadPlans} from '../squad.mjs';
 import {BrowserProvider,JsonRpcProvider,formatEther,parseEther,Interface} from 'ethers';
 import {discoverInjectedWallets} from '../chain/wallet-discovery.mjs';
-import {createArenaV3SdkSession} from '../arena/sdk-session';
+import {createArenaV4SdkSession} from '../arena/v4-sdk-session';
 import {createArenaV4PrivateDecryptor} from '../arena/v4-private-sdk-session';
 import {recoverArenaV4OwnSpent} from '../arena/v4-private-spent-recovery.mjs';
 import {authorizeReviewedArenaV4Permit,arenaV4PrivateActivationAvailable} from '../arena/v4-private-approval.mjs';
 import {arenaV4ReadOnlyWallet,readArenaV4SelectedAccount} from '../arena/v4-fhe-preparation.mjs';
-import {readArenaV4PublicMatch} from '../arena/v4-public-match-reader.mjs';
-import {readNeutralBlacksiteMission} from '../blacksite/neutral-public-mission-reader.mjs';
+import {readCorroboratedArenaV4,readCorroboratedNeutralBlacksite} from '../chain/public-state-corroboration.mjs';
 import {prepareConfidentialAction} from './confidential-action-controller.mjs';
 import {RESEARCH_DEBRIEF_PINS,RESEARCH_DEBRIEF_RPC} from './research-debrief.mjs';
 import {createConfidentialExecution,reconcileConfidentialAction,reconcileConfidentialReplacement} from '../chain/confidential-execution.mjs';
@@ -28,7 +27,7 @@ const activeABI=new Interface(['function activeMission(address) view returns(uin
  */
 const SIGNING_ENABLED=import.meta.env.VITE_GAMBIT_CONFIDENTIAL_WRITES==='true';
 // A separate local research opt-in. The default release never signs permits.
-const PRIVATE_RECOVERY_ENABLED=SIGNING_ENABLED&&import.meta.env.VITE_GAMBIT_PRIVATE_RECOVERY==='true';
+const PRIVATE_RECOVERY_ENABLED=import.meta.env.VITE_GAMBIT_PRIVATE_RECOVERY==='true';
 export function mountConfidentialControls(){
  for(const mode of ['arena','blacksite'] as const)mount(mode);
 }
@@ -76,7 +75,7 @@ function mount(mode:Mode){
  const walletSelect=field<HTMLSelectElement>('wallet'),record=field<HTMLInputElement>('record'),action=field<HTMLSelectElement>('action'),planner=field<HTMLElement>('planner'),review=field<HTMLElement>('review'),status=field<HTMLElement>('status'),pendingText=field<HTMLElement>('pending');
  field('goal').textContent=CONFIDENTIAL_BRIEF[mode].goal;
  field('rules').replaceChildren(...CONFIDENTIAL_BRIEF[mode].rules.map((rule:string)=>{const li=document.createElement('li');li.textContent=rule;return li;}));
- let discovery:ReturnType<typeof discoverInjectedWallets>|null=null,selected:Wallet|null=null,actor:string|null=null,provider:BrowserProvider|null=null,view:View|null=null,prepared:Prepared|null=null,sdk:Awaited<ReturnType<typeof createArenaV3SdkSession>>|null=null;
+ let discovery:ReturnType<typeof discoverInjectedWallets>|null=null,selected:Wallet|null=null,actor:string|null=null,provider:BrowserProvider|null=null,view:View|null=null,prepared:Prepared|null=null,sdk:Awaited<ReturnType<typeof createArenaV4SdkSession>>|null=null;
  let revision=0,busy=false,controller:AbortController|null=null;
  // Volatile private tactical state. Never included in view, journal or public history.
  let ownSpent:boolean|null=null;
@@ -89,7 +88,7 @@ function mount(mode:Mode){
  function clearView(){clearPrivate();view=null;const share=btn('share');if(share)share.hidden=true;field('view').textContent='';field('history').replaceChildren();const next=btn('new-record');if(next)next.hidden=true;renderActions();}
  function cancel(){
   revision++;controller?.abort();controller=null;busy=false;clearReview();clearPlans();
-  provider?.destroy();provider=null;sdk?.provider.destroy();sdk=null;actor=null;clearView();
+  provider?.destroy();provider=null;if(sdk){sdk.sdk.terminate();sdk.provider.destroy();}sdk=null;actor=null;clearView();
  }
  const changed=()=>{cancel();report('Account or network changed. Check the selected wallet again.');syncPending();};
  function detach(){for(const name of ['accountsChanged','chainChanged','disconnect'])selected?.removeListener?.(name,changed);selected=null;}
@@ -156,13 +155,16 @@ function mount(mode:Mode){
  async function inspect(signal:AbortSignal,epoch:number){
   if(!selected)throw Error('Choose wallet');const a=await readArenaV4SelectedAccount(selected,signal);
   if(!current(epoch,signal))return;
-  provider?.destroy();sdk?.provider.destroy();provider=new BrowserProvider(arenaV4ReadOnlyWallet(selected) as any);actor=a;sdk=null;clearReview();clearView();report('Sepolia account: '+a);
+  provider?.destroy();if(sdk){sdk.sdk.terminate();sdk.provider.destroy();}provider=new BrowserProvider(arenaV4ReadOnlyWallet(selected) as any);actor=a;sdk=null;clearReview();clearView();report('Sepolia account: '+a);
  }
  async function readState(signal:AbortSignal,epoch:number){
   if(!provider||!actor)throw Error('Check account');const n=Number(record.value);
   if(!Number.isSafeInteger(n)||n<=0)throw Error('Record ID');
   clearReview();clearView();
-  const fresh=(mode==='arena'?await readArenaV4PublicMatch(provider,RESEARCH_DEBRIEF_PINS.arena,n,{signal}):await readNeutralBlacksiteMission(provider,RESEARCH_DEBRIEF_PINS.blacksite,n,{signal})) as View;
+  const readers=RESEARCH_DEBRIEF_RPC.map(url=>new JsonRpcProvider(url));
+  let fresh:View;
+  try{fresh=(mode==='arena'?await readCorroboratedArenaV4(readers,RESEARCH_DEBRIEF_PINS.arena,n,{signal}):await readCorroboratedNeutralBlacksite(readers,RESEARCH_DEBRIEF_PINS.blacksite,n,{signal})) as View;
+  }finally{readers.forEach(reader=>reader.destroy());}
   if(!current(epoch,signal))return;
   view=fresh;clearReview();renderActions();
   const share=btn('share');if(share)share.hidden=false;
@@ -217,11 +219,14 @@ function mount(mode:Mode){
   const args={mode,action:chosen,wallet:selected,provider,expectedActor:actor,signal,maximumFeeWei:parseEther(field<HTMLInputElement>('budget').value).toString(),id:view?Number(record.value):undefined,step,order:plan,defender:mode==='arena'?field<HTMLInputElement>('defender').value:undefined};
   report('Preparing exact transaction. Encryption can take time.');
   if(['SEAL_ROUND','FINALIZE_ROUND','SUBMIT_ATTEMPT','FINALIZE_ATTEMPT'].includes(chosen)&&!sdk){
-   const session=await createArenaV3SdkSession(selected,signal);
+   const session=await createArenaV4SdkSession(selected,signal);
    if(!current(epoch,signal)){session.provider.destroy();return;}
    sdk=session;
   }
-  const p=await prepareConfidentialAction({...args,sdk:sdk?.sdk});
+  const publicReaders=RESEARCH_DEBRIEF_RPC.map(url=>new JsonRpcProvider(url));
+  let p:Prepared;
+  try{p=await prepareConfidentialAction({...args,publicProviders:publicReaders,sdk:sdk?.sdk});
+  }finally{publicReaders.forEach(reader=>reader.destroy());}
   if(!current(epoch,signal))return;
   clearPlans();prepared=p;review.hidden=false;
   const prepareButton=btn('prepare');if(prepareButton)prepareButton.disabled=true;
@@ -235,7 +240,7 @@ function mount(mode:Mode){
   const result=await execution.submit({intent:p.intent,payload:p.payload,approval:p.intent.id,signal});
   if(!current(epoch,signal))return;
   if(result&&'transactionHash' in result&&typeof result.transactionHash==='string')field<HTMLInputElement>('hash').value=result.transactionHash;
-  report(result?.state==='HASH_RECEIVED'?'Transaction submitted. Verify its receipt before another action.':'Wallet outcome uncertain. Do not repeat; recover the transaction hash.');
+  report(result?.state==='HASH_RECEIVED'?'Transaction submitted. Verify its receipt before another action.':result?.state==='USER_REJECTED'?'Wallet rejected the request. No transaction was sent; prepare again when ready.':'Wallet outcome uncertain. Do not repeat; recover the transaction hash.');
  }));
  function reconcile(replacement:boolean){void run(async(signal,epoch)=>{
   const j=journal(),exclusive=lock();const hash=field<HTMLInputElement>('hash').value.trim();
@@ -248,7 +253,7 @@ function mount(mode:Mode){
     if(JSON.stringify(results[0])!==JSON.stringify(results[1]))throw Error('Provider disagreement');
     const verified=results[0];if(replacement)j.clearReplacement(verified);else j.clearReconciled(verified);
     if(p.mode===mode){if('id' in verified&&verified.id)record.value=String(verified.id);clearReview();clearView();}
-    report(verified.state==='CONFIRMED_REPLACEMENT'?'Both providers confirmed a different transaction consumed the reserved nonce. Read current game state before another action.':verified.state==='CONFIRMED_REVERTED'?'Both providers confirmed the transaction reverted. Read current state before another action.':'Both providers reconciled the receipt. Read current state before another action.');
+    report(verified.state==='CONFIRMED_SAME_INTENT_REPLACEMENT'?'Both providers confirmed the same reviewed action through a wallet speed-up. Read current state before another action.':verified.state==='CONFIRMED_SAME_INTENT_REPLACEMENT_REVERTED'?'Both providers confirmed the reviewed speed-up reverted. Read current state before another action.':verified.state==='CONFIRMED_REPLACEMENT'?'Both providers confirmed a different transaction consumed the reserved nonce. Read current game state before another action.':verified.state==='CONFIRMED_REVERTED'?'Both providers confirmed the transaction reverted. Read current state before another action.':'Both providers reconciled the receipt. Read current state before another action.');
    }finally{readers.forEach(reader=>reader.destroy());}
   });
  });}

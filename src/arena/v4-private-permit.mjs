@@ -12,7 +12,7 @@ const fieldTypes={publicKey:'bytes',contractAddresses:'address[]',startTimestamp
 const domainKeys=['name','version','chainId','verifyingContract'];
 const exactKeys=(obj,keys)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&
   Object.keys(obj).length===keys.length&&keys.every(k=>Object.hasOwn(obj,k));
-const integer=x=>typeof x==='number'||typeof x==='bigint'||(typeof x==='string'&&/^\d+$/.test(x))?Number(x):NaN;
+const integer=x=>typeof x==='number'||typeof x==='bigint'||(typeof x==='string'&&/^(?:\d+|0x[0-9a-f]+)$/i.test(x))?Number(x):NaN;
 
 /** @returns {{storage: {get: <T=unknown>(key:string)=>Promise<T|null>, set: <T=unknown>(key:string,value:T)=>Promise<void>, delete:(key:string)=>Promise<void>}, close:()=>void}} */
 export function createPrivateRecoveryStorage(){
@@ -50,7 +50,7 @@ export function reviewArenaV4PrivatePermit({prepared,actor,contract,verifier,now
   const payload=TypedDataEncoder.getPayload(d,{[primary]:fields},m);
   // Reconstruct the domain type rather than forwarding an SDK-provided
   // EIP712Domain definition. Only the validated message may be signed.
-  return Object.freeze({actor:getAddress(actor),contract:getAddress(contract),durationDays:1,json:JSON.stringify(payload)});
+  return Object.freeze({actor:getAddress(actor),contract:getAddress(contract),verifier:getAddress(verifier),durationDays:1,json:JSON.stringify(payload)});
 }
 
 /** Local EOA signature verification; no wallet or chain calls. */

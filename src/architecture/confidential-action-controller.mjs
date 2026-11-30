@@ -11,6 +11,7 @@ import {prepareArenaV4Seal,prepareArenaV4Finalization,releaseArenaV4Prepared,rea
 import {stageArenaV4TransactionIntent} from '../arena/v4-transaction-intent.mjs';
 import {prepareNeutralBlacksiteOpen,releaseNeutralBlacksiteOpen,prepareNeutralBlacksiteSeal,prepareNeutralBlacksiteFinalization,releaseNeutralBlacksitePrepared} from '../blacksite/neutral-fhe-preparation.mjs';
 import {stageNeutralMissionIntent} from '../blacksite/neutral-mission-intent.mjs';
+import {readCorroboratedArenaV4,readCorroboratedNeutralBlacksite} from '../chain/public-state-corroboration.mjs';
 const CAP=5_000_000_000_000_000n,GAS=16_777_216n;
 const check=(ok,label)=>{if(!ok)throw Error('CONFIDENTIAL_PREP '+label)};
 const abort=signal=>check(!signal?.aborted,'cancelled');
@@ -37,10 +38,10 @@ export async function quoteConfidentialAction(provider,tx,maximumFeeWei,signal){
  * Returned private payload must remain in volatile memory only.
  */
 export async function prepareConfidentialAction(args){
- const {mode,action,wallet,provider,sdk,expectedActor,signal,maximumFeeWei}=args;
+ const {mode,action,wallet,provider,publicProviders,sdk,expectedActor,signal,maximumFeeWei}=args;
  check(mode==='arena'||mode==='blacksite','unknown mode');
  const manifest=RESEARCH_DEBRIEF_PINS[mode],actor=getAddress(expectedActor);
- const common={wallet,provider,manifest,expectedActor:actor,signal};
+ const common={wallet,provider,publicProviders,manifest,expectedActor:actor,signal};
  check(await readArenaV4SelectedAccount(wallet,signal)===actor,'wallet changed');
  const create=mode==='arena'&&action==='CREATE_MATCH',open=mode==='blacksite'&&action==='OPEN_MISSION';
  const base={...common,feeQuote:INTERNAL};
@@ -50,19 +51,19 @@ export async function prepareConfidentialAction(args){
   prepared={intent:initial,payload:Object.freeze({})};
   proposal=create?await releaseArenaV4Create({...common,intent:initial,approval:initial.id}):await releaseNeutralBlacksiteOpen({...common,intent:initial,approval:initial.id});
  }else if(mode==='arena'){
-  const view=await readArenaV4PublicMatch(provider,manifest,args.id,{signal});
+  const view=publicProviders?await readCorroboratedArenaV4(publicProviders,manifest,args.id,{signal}):await readArenaV4PublicMatch(provider,manifest,args.id,{signal});
   check(view.currentRound===args.step,'round changed');
   if(action==='SEAL_ROUND')prepared=await prepareArenaV4Seal({...base,sdk,matchId:args.id,expectedRound:args.step,order:args.order});
   else if(action==='FINALIZE_ROUND')prepared=await prepareArenaV4Finalization({...base,sdk,matchId:args.id,expectedRound:args.step});
   else prepared={intent:stageArenaV4TransactionIntent(view,{action,actor,payload:{},feeQuote:INTERNAL}),payload:Object.freeze({})};
-  proposal=await releaseArenaV4Prepared({...common,prepared,approval:prepared.intent.id});
+  proposal=await releaseArenaV4Prepared({...common,publicProviders,prepared,approval:prepared.intent.id});
  }else{
-  const view=await readNeutralBlacksiteMission(provider,manifest,args.id,{signal});
+  const view=publicProviders?await readCorroboratedNeutralBlacksite(publicProviders,manifest,args.id,{signal}):await readNeutralBlacksiteMission(provider,manifest,args.id,{signal});
   check(view.attemptsUsed+1===args.step,'attempt changed');
   if(action==='SUBMIT_ATTEMPT')prepared=await prepareNeutralBlacksiteSeal({...base,sdk,missionId:args.id,expectedAttempt:args.step,order:args.order});
   else if(action==='FINALIZE_ATTEMPT')prepared=await prepareNeutralBlacksiteFinalization({...base,sdk,missionId:args.id,expectedAttempt:args.step});
   else prepared={intent:stageNeutralMissionIntent(view,{action,actor,payload:{},feeQuote:INTERNAL}),payload:Object.freeze({})};
-  proposal=await releaseNeutralBlacksitePrepared({...common,prepared,approval:prepared.intent.id});
+  proposal=await releaseNeutralBlacksitePrepared({...common,publicProviders,prepared,approval:prepared.intent.id});
  }
  const feeQuote=await quoteConfidentialAction(provider,proposal,maximumFeeWei,signal);
  let intent;
@@ -70,10 +71,10 @@ export async function prepareConfidentialAction(args){
   intent=create?await prepareArenaV4Create({...common,defender:args.defender,feeQuote}):await prepareNeutralBlacksiteOpen({...common,feeQuote});
   check(intent.counter===prepared.intent.counter,'creation state changed');
  }else if(mode==='arena'){
-  const fresh=await readArenaV4PublicMatch(provider,manifest,args.id,{signal});
+  const fresh=publicProviders?await readCorroboratedArenaV4(publicProviders,manifest,args.id,{signal}):await readArenaV4PublicMatch(provider,manifest,args.id,{signal});
   intent=stageArenaV4TransactionIntent(fresh,{action,actor,payload:prepared.payload,feeQuote});
  }else{
-  const fresh=await readNeutralBlacksiteMission(provider,manifest,args.id,{signal});
+  const fresh=publicProviders?await readCorroboratedNeutralBlacksite(publicProviders,manifest,args.id,{signal}):await readNeutralBlacksiteMission(provider,manifest,args.id,{signal});
   intent=stageNeutralMissionIntent(fresh,{action,actor,payload:prepared.payload,feeQuote});
  }
  check(intent.calldataHash===prepared.intent.calldataHash&&intent.calldataHash===keccak256(proposal.data)&&intent.stateFingerprint===prepared.intent.stateFingerprint,'review context changed');

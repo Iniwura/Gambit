@@ -6,6 +6,7 @@ import {Interface,getAddress,keccak256,toUtf8Bytes} from 'ethers';
 import {readNeutralBlacksiteMission} from './neutral-public-mission-reader.mjs';
 import {decodeBlacksiteV3Feedback} from '../research/blacksite-v3-rules.mjs';
 import {normalizeArenaV4FeeQuote} from '../arena/v4-transaction-intent.mjs';
+import {readCorroboratedNeutralBlacksite} from '../chain/public-state-corroboration.mjs';
 export const NEUTRAL_MISSION_WRITE_ABI=Object.freeze([
  'function submitAttempt(uint256 id,uint8 expected,bytes32[5] encryptedGuess,bytes32 encryptedApproach,bytes inputProof)',
  'function resolveAttempt(uint256 id,uint8 expected)',
@@ -65,7 +66,7 @@ export async function revalidateNeutralMissionIntent(provider,manifest,intent,pa
  check(intent&&typeof intent==='object','intent');
  const {id,...fields}=intent;
  check(hash.test(id)&&id===digest(fields)&&consentFingerprint===id,'exact approval fingerprint');
- const fresh=await readNeutralBlacksiteMission(provider,manifest,intent.missionId,options);
+ const fresh=options.publicProviders?await readCorroboratedNeutralBlacksite(options.publicProviders,manifest,intent.missionId,{signal:options.signal}):await readNeutralBlacksiteMission(provider,manifest,intent.missionId,{signal:options.signal});
  check(fresh.blockTag>=intent.observedBlock,'head moved backward');
  const original=await provider.getBlock(intent.observedBlock);
  check(original?.hash?.toLowerCase()===intent.observedBlockHash,'staged block reorganized');

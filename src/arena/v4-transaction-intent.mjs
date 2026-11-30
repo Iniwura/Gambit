@@ -12,6 +12,7 @@
  */
 import {Interface,getAddress,keccak256,toUtf8Bytes,formatEther} from 'ethers';
 import {readArenaV4PublicMatch} from './v4-public-match-reader.mjs';
+import {readCorroboratedArenaV4} from '../chain/public-state-corroboration.mjs';
 
 export const ARENA_V4_INTENT_VERSION=2;
 export const ARENA_V4_INTENT_ACTIONS=Object.freeze([
@@ -291,8 +292,10 @@ export async function revalidateArenaV4UnsignedTransaction(
   check(exactConsentFingerprint===intent.id,
     'explicit fingerprint not accepted');
   check(options&&typeof options==='object'&&!Array.isArray(options)&&
-    Object.keys(options).every(key=>key==='signal'),'reader options');
-  const fresh=await readArenaV4PublicMatch(
+    Object.keys(options).every(key=>key==='signal'||key==='publicProviders'),'reader options');
+  const fresh=options.publicProviders?await readCorroboratedArenaV4(
+    options.publicProviders,independentlyApprovedManifest,intent.matchId,{signal:options.signal}
+  ):await readArenaV4PublicMatch(
     provider,independentlyApprovedManifest,intent.matchId,options
   );
   check(fresh.blockTag>=intent.observedBlock,'fresh chain head moved backward');

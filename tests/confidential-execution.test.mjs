@@ -72,6 +72,10 @@ test('read-only recovery retains pending records and rejects wrong hash/chain',a
  await assert.rejects(reconcileConfidentialAction(p,r,H),/journal deployment/);
  p.getNetwork=async()=>({chainId:1n});await assert.rejects(reconcileConfidentialAction(p,r,H2),/wrong chain/);
 });
+test('journal clears only the explicit pre-broadcast rejection reservation',async()=>{
+ const journal=createConfidentialBrowserJournal(storage()),r=record();journal.reserve(r);
+ journal.clearUserRejected();assert.equal(journal.read(),null);
+});
 
 import {quoteConfidentialAction} from '../src/architecture/confidential-action-controller.mjs';
 test('dynamic fee review uses actual calldata and refuses over-budget quotes',async()=>{
@@ -104,6 +108,6 @@ test('replacement recovery proves same nonce consumed and never treats original 
  head=45;nonce=1;await assert.rejects(reconcileConfidentialReplacement(p,r,H2),/nonce not consumed/);
  nonce=2;tx.nonce=2;await assert.rejects(reconcileConfidentialReplacement(p,r,H2),/sender or nonce/);
  tx.nonce=1;tx.to=r.contract;tx.data='0x1234';
- await assert.rejects(reconcileConfidentialReplacement(p,{...r,calldataHash:keccak256(tx.data)},H2),/original action/);
+ await assert.rejects(reconcileConfidentialReplacement(p,{...r,calldataHash:keccak256(tx.data)},H2),/replacement fee fields/);
  j.clearReplacement(verified);assert.equal(j.read(),null);
 });

@@ -65,7 +65,10 @@ export function createArenaV4PrivateDecryptor({wallet,expectedActor,contract,sig
       await sdk.permits.registerPermit(prepared,signature);
       if(!await sdk.permits.hasPermit([target]))throw Error('ARENA_V4_PRIVATE_SESSION permit unavailable');
       await checkAccount();
-      const result=await sdk.decryption.decryptValues([{encryptedValue:inputs[0].encryptedValue,contractAddress:target}]);
+      const result=await sdk.decryption.decryptValues(
+        [{encryptedValue:inputs[0].encryptedValue,contractAddress:target}],
+        {signal,timeout:30000}
+      );
       await checkAccount();
       return result;
     }finally{

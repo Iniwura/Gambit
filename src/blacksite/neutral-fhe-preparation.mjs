@@ -8,6 +8,7 @@ import {normalizeArenaV4FeeQuote} from '../arena/v4-transaction-intent.mjs';
 import {readNeutralBlacksiteMission} from './neutral-public-mission-reader.mjs';
 import {stageNeutralMissionIntent,revalidateNeutralMissionIntent} from './neutral-mission-intent.mjs';
 import {decodeBlacksiteV3Feedback} from '../research/blacksite-v3-rules.mjs';
+import {readCorroboratedNeutralBlacksite} from '../chain/public-state-corroboration.mjs';
 
 export const neutralBlacksiteReadOnlyWallet=arenaV4ReadOnlyWallet;
 const check=(ok,why)=>{if(!ok)throw Error('NEUTRAL_BLACKSITE_PREP_INVALID '+why)};
@@ -28,9 +29,9 @@ export function encodeNeutralBlacksiteAttempt(order){
  check(routes.includes(order.route),'valid route');
  return Object.freeze([...order.guess,routes.indexOf(order.route)].map(x=>Object.freeze({type:'euint8',value:BigInt(x)})));
 }
-async function initial({wallet,provider,manifest,missionId,expectedActor,expectedAttempt,signal}){
+async function initial({wallet,provider,publicProviders,manifest,missionId,expectedActor,expectedAttempt,signal}){
  const actor=address(expectedActor);await actorCheck(wallet,actor,signal);
- const view=await readNeutralBlacksiteMission(provider,manifest,missionId,{signal});
+ const view=publicProviders?await readCorroboratedNeutralBlacksite(publicProviders,manifest,missionId,{signal}):await readNeutralBlacksiteMission(provider,manifest,missionId,{signal});
  check(view.operative===actor,'not operative');
  check(Number.isInteger(expectedAttempt)&&expectedAttempt>=1&&expectedAttempt<=4&&view.attemptsUsed+1===expectedAttempt,'expected attempt changed');
  return {actor,view};
@@ -38,7 +39,7 @@ async function initial({wallet,provider,manifest,missionId,expectedActor,expecte
 async function fresh(args,actor,before){
  const {wallet,provider,manifest,missionId,signal}=args;
  await actorCheck(wallet,actor,signal);
- const after=await readNeutralBlacksiteMission(provider,manifest,missionId,{signal});
+ const after=args.publicProviders?await readCorroboratedNeutralBlacksite(args.publicProviders,manifest,missionId,{signal}):await readNeutralBlacksiteMission(provider,manifest,missionId,{signal});
  check(after.blockTag>=before.blockTag&&stable(after)===stable(before),'mission changed during preparation');
  const block=await provider.getBlock(before.blockTag);abort(signal);
  check(block?.hash?.toLowerCase()===before.blockHash.toLowerCase(),'preparation block reorganized');
@@ -71,9 +72,9 @@ export async function prepareNeutralBlacksiteFinalization(args){
  const intent=stageNeutralMissionIntent(after,{action:'FINALIZE_ATTEMPT',actor,payload,feeQuote:args.feeQuote});
  return Object.freeze({intent,payload,signed:false,sent:false,authenticated:false});
 }
-export async function releaseNeutralBlacksitePrepared({wallet,provider,manifest,prepared,approval,signal}){
+export async function releaseNeutralBlacksitePrepared({wallet,provider,publicProviders,manifest,prepared,approval,signal}){
  const actor=address(prepared.intent.actor);await actorCheck(wallet,actor,signal);
- const proposal=await revalidateNeutralMissionIntent(provider,manifest,prepared.intent,prepared.payload,approval,{signal});
+ const proposal=await revalidateNeutralMissionIntent(provider,manifest,prepared.intent,prepared.payload,approval,{signal,publicProviders});
  await actorCheck(wallet,actor,signal);return proposal;
 }
 

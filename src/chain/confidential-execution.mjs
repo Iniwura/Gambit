@@ -16,6 +16,7 @@ const check=(ok,reason)=>{if(!ok)throw Error('CONFIDENTIAL_EXEC '+reason)};
 const hash=x=>{check(typeof x==='string'&&HASH.test(x),'hash');return x.toLowerCase()};
 const eq=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.toLowerCase()===b.toLowerCase();
 const abort=signal=>check(!signal?.aborted,'cancelled');
+const userRejected=error=>error?.code===4001||error?.info?.error?.code===4001||error?.data?.originalError?.code===4001;
 const CHAIN=11155111;
 const MAX_FEE=5_000_000_000_000_000n;
 const ABI=new Interface([...ARENA_V4_WRITE_ABI,...NEUTRAL_MISSION_WRITE_ABI.filter(x=>!x.includes('abortUnsettled(uint256 id)')),
@@ -92,7 +93,13 @@ export function createConfidentialExecution({mode,wallet,provider,journal,lock})
     const pending=Object.freeze({...reserved,state:'HASH_RECEIVED',transactionHash:hash(result)});
     try{journal.update(pending);}catch{/* reservation stays locked; return known hash for manual reconciliation */}
     return pending;
-   }catch{return reserved;}
+   }catch(error){
+    // EIP-1193 4001 is the wallet's explicit pre-broadcast rejection. It is
+    // safe to remove only this reservation; transport/timeouts remain unknown
+    // and stay blocking until canonical reconciliation.
+    if(userRejected(error)){journal.clearUserRejected();return Object.freeze({state:'USER_REJECTED'});}
+    return reserved;
+   }
   });}finally{busy=false;}
  }
  return Object.freeze({submit,isConsumed:()=>used});
@@ -155,9 +162,6 @@ export async function reconcileConfidentialReplacement(provider,r,transactionHas
  const [tx,receipt]=await Promise.all([provider.getTransaction(txHash),provider.getTransactionReceipt(txHash)]);abort(signal);
  if(!tx||!receipt)return Object.freeze({state:'UNCONFIRMED',transactionHash:txHash});
  check(eq(tx.hash,txHash)&&eq(receipt.hash,txHash)&&eq(tx.from,r.actor)&&eq(receipt.from,r.actor)&&tx.chainId===11155111n&&tx.nonce===r.nonce,'replacement sender or nonce mismatch');
- // Do not mistake a re-priced original action for a cancellation.
- const originalAction=eq(tx.to,r.contract)&&tx.value===0n&&eq(keccak256(tx.data),r.calldataHash);
- check(!originalAction,'original action; use exact receipt recovery');
  check(!r.transactionHash||!eq(r.transactionHash,txHash),'not a replacement hash');
  check(receipt.status===0||receipt.status===1,'receipt status');
  const block=receipt.blockNumber,blockHash=hash(receipt.blockHash);
@@ -165,6 +169,17 @@ export async function reconcileConfidentialReplacement(provider,r,transactionHas
  const [origin,canonical,head,nonce]=await Promise.all([provider.getBlock(r.observedBlock),provider.getBlock(block),provider.getBlockNumber(),provider.getTransactionCount(r.actor,block)]);abort(signal);
  check(eq(origin?.hash,r.observedBlockHash)&&eq(canonical?.hash,blockHash),'replacement block reorganized');
  check(Number.isSafeInteger(nonce)&&nonce>r.nonce,'reserved nonce not consumed');
+ const originalAction=eq(tx.to,r.contract)&&tx.value===0n&&eq(keccak256(tx.data),r.calldataHash);
+ if(originalAction){
+  check(!r.transactionHash||!eq(r.transactionHash,txHash),'not a distinct replacement hash');
+  check(typeof tx.maxFeePerGas==='bigint'&&typeof tx.maxPriorityFeePerGas==='bigint','replacement fee fields');
+  const speedup=Object.freeze({...r,transactionHash:undefined,
+   maxFeePerGasWei:String(tx.maxFeePerGas),maxPriorityFeePerGasWei:String(tx.maxPriorityFeePerGas)});
+  const verified=await reconcileConfidentialAction(provider,speedup,txHash,{signal});
+  if(verified.state==='UNCONFIRMED')return verified;
+  const state=verified.state==='CONFIRMED_ACTION_RECEIPT'?'CONFIRMED_SAME_INTENT_REPLACEMENT':'CONFIRMED_SAME_INTENT_REPLACEMENT_REVERTED';
+  return Object.freeze({...verified,state,originalIntentId:r.intentId,actor:r.actor,nonce:r.nonce});
+ }
  if(head-block<2)return Object.freeze({state:'UNCONFIRMED',transactionHash:txHash});
  check(eq((await provider.getBlock(block))?.hash,blockHash),'replacement block reorganized');abort(signal);
  return Object.freeze({state:'CONFIRMED_REPLACEMENT',transactionHash:txHash,blockNumber:block,blockHash,actor:r.actor,nonce:r.nonce,originalIntentId:r.intentId});

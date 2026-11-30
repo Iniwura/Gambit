@@ -11,6 +11,7 @@ import {encodeSquadInputs} from '../chain/squad-lifecycle.mjs';
 import {readArenaV4PublicMatch} from './v4-public-match-reader.mjs';
 import {stageArenaV4TransactionIntent,revalidateArenaV4UnsignedTransaction}
   from './v4-transaction-intent.mjs';
+import {readCorroboratedArenaV4} from '../chain/public-state-corroboration.mjs';
 
 const HEX32=/^0x[0-9a-fA-F]{64}$/;
 const PROOF=/^0x(?:[0-9a-fA-F]{2})+$/;
@@ -96,11 +97,11 @@ function sameState(a,b){
  * Return only opaque encrypted inputs and a public review intent.
  */
 export async function prepareArenaV4Seal({
-  wallet,provider,manifest,sdk,matchId,expectedActor,expectedRound,order,feeQuote,signal
+  wallet,provider,publicProviders,manifest,sdk,matchId,expectedActor,expectedRound,order,feeQuote,signal
 }){
   const actor=addr(expectedActor);
   check(await readArenaV4SelectedAccount(wallet,signal)===actor,'wallet account changed');
-  const before=await readArenaV4PublicMatch(provider,manifest,matchId,{signal});
+  const before=publicProviders?await readCorroboratedArenaV4(publicProviders,manifest,matchId,{signal}):await readArenaV4PublicMatch(provider,manifest,matchId,{signal});
   check(before.currentRound===expectedRound,'expected round changed');
   const input=encodeArenaV4EncryptedOrder(order);
   sealAllowed(before,actor);
@@ -112,7 +113,7 @@ export async function prepareArenaV4Seal({
     result.encryptedValues.every(h=>typeof h==='string'&&HEX32.test(h)&&!/^0x0{64}$/i.test(h))&&
     validProof(result.inputProof),'SDK did not return eleven ciphertext handles and proof');
   check(await readArenaV4SelectedAccount(wallet,signal)===actor,'wallet account changed');
-  const after=await readArenaV4PublicMatch(provider,manifest,matchId,{signal});
+  const after=publicProviders?await readCorroboratedArenaV4(publicProviders,manifest,matchId,{signal}):await readArenaV4PublicMatch(provider,manifest,matchId,{signal});
   sameState(before,after);
   const payload=Object.freeze({encryptedHandles:Object.freeze([...result.encryptedValues]),
     inputProof:result.inputProof});
@@ -120,11 +121,11 @@ export async function prepareArenaV4Seal({
   return Object.freeze({intent,payload,signed:false,sent:false});
 }
 export async function prepareArenaV4Finalization({
-  wallet,provider,manifest,sdk,matchId,expectedActor,expectedRound,feeQuote,signal
+  wallet,provider,publicProviders,manifest,sdk,matchId,expectedActor,expectedRound,feeQuote,signal
 }){
   const actor=addr(expectedActor);
   check(await readArenaV4SelectedAccount(wallet,signal)===actor,'wallet account changed');
-  const before=await readArenaV4PublicMatch(provider,manifest,matchId,{signal});
+  const before=publicProviders?await readCorroboratedArenaV4(publicProviders,manifest,matchId,{signal}):await readArenaV4PublicMatch(provider,manifest,matchId,{signal});
   check(before.currentRound===expectedRound,'expected round changed');
   proofAllowed(before,actor);
   const result=await sdk.decryption.decryptPublicValues([before.resultHandle]);
@@ -135,7 +136,7 @@ export async function prepareArenaV4Finalization({
   check((typeof raw==='bigint'&&raw>=0n&&raw<=63n)||
     (Number.isInteger(raw)&&raw>=0&&raw<=63),'invalid v4 public aggregate');
   check(await readArenaV4SelectedAccount(wallet,signal)===actor,'wallet account changed');
-  const after=await readArenaV4PublicMatch(provider,manifest,matchId,{signal});
+  const after=publicProviders?await readCorroboratedArenaV4(publicProviders,manifest,matchId,{signal}):await readArenaV4PublicMatch(provider,manifest,matchId,{signal});
   sameState(before,after);
   const payload=Object.freeze({packedScore:Number(raw),kmsDecryptionProof:result.decryptionProof,
     resultHandle:before.resultHandle});
@@ -143,11 +144,11 @@ export async function prepareArenaV4Finalization({
   return Object.freeze({intent,payload,signed:false,sent:false,authenticated:false});
 }
 /** Final preflight only; caller must still obtain a separate genuine user action. */
-export async function releaseArenaV4Prepared({wallet,provider,manifest,prepared,approval,signal}){
+export async function releaseArenaV4Prepared({wallet,provider,publicProviders,manifest,prepared,approval,signal}){
   const actor=addr(prepared.intent.actor);
   check(await readArenaV4SelectedAccount(wallet,signal)===actor,'wallet account changed');
   const proposal=await revalidateArenaV4UnsignedTransaction(provider,manifest,
-    prepared.intent,prepared.payload,approval,{signal});
+    prepared.intent,prepared.payload,approval,{signal,publicProviders});
   check(await readArenaV4SelectedAccount(wallet,signal)===actor,'wallet account changed');
   return proposal;
 }
