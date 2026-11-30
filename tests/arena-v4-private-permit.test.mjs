@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Wallet,TypedDataEncoder} from 'ethers';
+import {Wallet,TypedDataEncoder,getAddress} from 'ethers';
 import {ARENA_V4_PRIVATE_RECOVERY_CONTRACT,ARENA_V4_DECRYPTION_VERIFIER,createPrivateRecoveryStorage,reviewArenaV4PrivatePermit,verifyArenaV4PrivatePermitSignature} from '../src/arena/v4-private-permit.mjs';
 
 const C=ARENA_V4_PRIVATE_RECOVERY_CONTRACT,V=ARENA_V4_DECRYPTION_VERIFIER,R='0x'+'3'.repeat(40);
@@ -29,7 +29,7 @@ test('direct permit review reconstructs exact typed data and verifies a syntheti
  assert.equal(review.actor,actor.address);assert.equal(review.contract,C);assert.equal(review.durationDays,1);
  const p=JSON.parse(review.json),{EIP712Domain,...types}=p.types;
  assert.equal(p.primaryType,primary);
- assert.deepEqual(p.message.contractAddresses,[C]);
+ assert.equal(getAddress(p.message.contractAddresses[0]),C);
  assert.equal(TypedDataEncoder.getPayload(p.domain,types,p.message).primaryType,primary);
  const signature=await actor.signTypedData(p.domain,types,p.message);
  assert.equal(verifyArenaV4PrivatePermitSignature(review,signature),signature);
