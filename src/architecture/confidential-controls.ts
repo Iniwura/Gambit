@@ -4,6 +4,9 @@ import {startingSquadPlans} from '../squad.mjs';
 import {BrowserProvider,JsonRpcProvider,formatEther,parseEther,Interface} from 'ethers';
 import {discoverInjectedWallets} from '../chain/wallet-discovery.mjs';
 import {createArenaV3SdkSession} from '../arena/sdk-session';
+import {createArenaV4PrivateDecryptor} from '../arena/v4-private-sdk-session';
+import {recoverArenaV4OwnSpent} from '../arena/v4-private-spent-recovery.mjs';
+import {authorizeReviewedArenaV4Permit,arenaV4PrivateActivationAvailable} from '../arena/v4-private-approval.mjs';
 import {arenaV4ReadOnlyWallet,readArenaV4SelectedAccount} from '../arena/v4-fhe-preparation.mjs';
 import {readArenaV4PublicMatch} from '../arena/v4-public-match-reader.mjs';
 import {readNeutralBlacksiteMission} from '../blacksite/neutral-public-mission-reader.mjs';
@@ -24,6 +27,8 @@ const activeABI=new Interface(['function activeMission(address) view returns(uin
  * while browser acceptance is pending. Preparation is always unsigned.
  */
 const SIGNING_ENABLED=import.meta.env.VITE_GAMBIT_CONFIDENTIAL_WRITES==='true';
+// A separate local research opt-in. The default release never signs permits.
+const PRIVATE_RECOVERY_ENABLED=SIGNING_ENABLED&&import.meta.env.VITE_GAMBIT_PRIVATE_RECOVERY==='true';
 export function mountConfidentialControls(){
  for(const mode of ['arena','blacksite'] as const)mount(mode);
 }
@@ -55,6 +60,7 @@ function mount(mode:Mode){
  <label>Maximum transaction fee (Sepolia ETH) <input data-field="budget" type="text" inputmode="decimal" value="0.005"></label>
  <label>Action <select data-field="action"></select></label>
  <div data-field="planner"></div>
+ ${mode==='arena'?'<section data-field="private-recovery" hidden><p data-field="private-state"></p><button type="button" data-action="private-recover">RECOVER MY GAMBIT AVAILABILITY</button></section>':''}
  <button type="button" data-action="prepare">PREPARE EXACT TRANSACTION</button>
  <section data-field="review" hidden><h3>Transaction review</h3><p data-field="consent"></p>
  <button type="button" data-action="send">OPEN WALLET AND SUBMIT ONCE</button>
@@ -72,12 +78,15 @@ function mount(mode:Mode){
  field('rules').replaceChildren(...CONFIDENTIAL_BRIEF[mode].rules.map((rule:string)=>{const li=document.createElement('li');li.textContent=rule;return li;}));
  let discovery:ReturnType<typeof discoverInjectedWallets>|null=null,selected:Wallet|null=null,actor:string|null=null,provider:BrowserProvider|null=null,view:View|null=null,prepared:Prepared|null=null,sdk:Awaited<ReturnType<typeof createArenaV3SdkSession>>|null=null;
  let revision=0,busy=false,controller:AbortController|null=null;
+ // Volatile private tactical state. Never included in view, journal or public history.
+ let ownSpent:boolean|null=null;
  const journal=()=>createConfidentialBrowserJournal(window.localStorage);
  const lock=()=>createConfidentialBrowserLock(navigator.locks);
  function report(s:string){status.textContent=s;}
  function clearReview(){prepared=null;review.hidden=true;field('consent').textContent='';}
  function clearPlans(){planner.replaceChildren();}
- function clearView(){view=null;const share=btn('share');if(share)share.hidden=true;field('view').textContent='';field('history').replaceChildren();const next=btn('new-record');if(next)next.hidden=true;renderActions();}
+ function clearPrivate(){ownSpent=null;const section=content.querySelector<HTMLElement>('[data-field="private-recovery"]');if(section){section.hidden=true;field('private-state').textContent='';}}
+ function clearView(){clearPrivate();view=null;const share=btn('share');if(share)share.hidden=true;field('view').textContent='';field('history').replaceChildren();const next=btn('new-record');if(next)next.hidden=true;renderActions();}
  function cancel(){
   revision++;controller?.abort();controller=null;busy=false;clearReview();clearPlans();
   provider?.destroy();provider=null;sdk?.provider.destroy();sdk=null;actor=null;clearView();
@@ -120,10 +129,15 @@ function mount(mode:Mode){
   if(action.value==='SEAL_ROUND'){
    const defaults=startingSquadPlans();
    for(let i=0;i<3;i++){const p=defaults[i];selector(ROLES[i]+' opening',ACTIONS,'base'+i,p.base);selector(ROLES[i]+' if rival opens with',ACTIONS,'trigger'+i,p.trigger);selector(ROLES[i]+' respond with',ACTIONS,'response'+i,p.response);}
-   selector('Formation',['HOLD','PIVOT','FEINT'],'formation');selector('GAMBIT request',['None','Sector 1','Sector 2','Sector 3'],'stake');
+   selector('Formation',['HOLD','PIVOT','FEINT'],'formation');selector('GAMBIT request',arenaV4PrivateActivationAvailable(ownSpent)?['None','Sector 1','Sector 2','Sector 3']:['None'],'stake');
   }else if(action.value==='SUBMIT_ATTEMPT'){
    for(let i=0;i<5;i++)selector('Glyph '+(i+1),['0','1','2','3'],'glyph'+i);
    selector('Approach',['STEALTH · exact only · 0 heat','PROBE · exact + misplaced · +1 heat','BREACH · opens on 5 exact · +2 heat'],'route',1);
+  }
+  if(mode==='arena'){
+   const section=field<HTMLElement>('private-recovery');section.hidden=action.value!=='SEAL_ROUND';
+   field('private-state').textContent=ownSpent===true?'Your GAMBIT activation has been spent.':ownSpent===false?'Your GAMBIT activation is available in this round.':PRIVATE_RECOVERY_ENABLED?'Your activation availability is unknown. Recover it privately, or continue without activation.':'Private activation recovery awaits research-build acceptance. Ordinary encrypted orders remain available.';
+   const recover=btn('private-recover');if(recover)recover.disabled=!PRIVATE_RECOVERY_ENABLED;
   }
  }
  function order(){
@@ -175,9 +189,31 @@ function mount(mode:Mode){
   const n=activeABI.decodeFunctionResult('activeMission',raw)[0];if(!current(epoch,signal))return;
   if(n===0n){record.value='';clearView();report('No active mission.');return;}record.value=String(n);await readState(signal,epoch);
  }));
+ btn('private-recover')?.addEventListener('click',()=>void run(async(signal,epoch)=>{
+  if(!PRIVATE_RECOVERY_ENABLED||mode!=='arena'||!selected||!actor||!view||
+    !('currentRound' in view)||action.value!=='SEAL_ROUND'||journal().read())throw Error('Private recovery unavailable');
+  const chosenWallet=selected,chosenActor=actor,n=Number(record.value),round=view.currentRound;
+  if(!Number.isSafeInteger(n)||n<=0)throw Error('Record ID');
+  clearReview();ownSpent=null;renderActions();
+  const valid=()=>current(epoch,signal)&&selected===chosenWallet&&actor===chosenActor&&
+    Number(record.value)===n&&!!view&&'currentRound' in view&&view.currentRound===round&&action.value==='SEAL_ROUND'&&!journal().read();
+  const readers=RESEARCH_DEBRIEF_RPC.map(url=>new JsonRpcProvider(url));
+  try{
+   const decryptOwn=createArenaV4PrivateDecryptor({wallet:chosenWallet,expectedActor:chosenActor,
+    contract:RESEARCH_DEBRIEF_PINS.arena.address,signal,authorizePermit:review=>authorizeReviewedArenaV4Permit({
+     wallet:chosenWallet,review,expectedActor:chosenActor,expectedContract:RESEARCH_DEBRIEF_PINS.arena.address,
+     signal,isCurrent:valid,confirmReview:()=>window.confirm('Private GAMBIT recovery: authorize a one-day Zama user-decryption permit for '+chosenActor+' on Sepolia, contract '+RESEARCH_DEBRIEF_PINS.arena.address+'. The permit covers your ACL-entitled values in this contract; this app requests only your activation flag. No transaction, gas or token transfer. Continue to wallet signature?')
+    })});
+   report('Checking private recovery eligibility. No transaction will be sent.');
+   const spent=await recoverArenaV4OwnSpent({wallet:chosenWallet,providers:readers,manifest:RESEARCH_DEBRIEF_PINS.arena,matchId:n,expectedActor:chosenActor,expectedRound:round,decryptOwn,signal});
+   if(!valid())return;
+   ownSpent=spent;renderActions();report('Private recovery complete for the current round.');
+  }finally{readers.forEach(reader=>reader.destroy());}
+ }));
  btn('prepare')?.addEventListener('click',()=>void run(async(signal,epoch)=>{
   if(!selected||!actor||!provider||!action.value||journal().read())throw Error('Check account and pending state');
   clearReview();const chosen=action.value,plan=order(),step=view?('currentRound' in view?view.currentRound:view.attemptsUsed+1):undefined;
+  if(chosen==='SEAL_ROUND'&&plan&&'stakeSector' in plan&&plan.stakeSector!==null&&!arenaV4PrivateActivationAvailable(ownSpent))throw Error('Activation availability not recovered');
   const args={mode,action:chosen,wallet:selected,provider,expectedActor:actor,signal,maximumFeeWei:parseEther(field<HTMLInputElement>('budget').value).toString(),id:view?Number(record.value):undefined,step,order:plan,defender:mode==='arena'?field<HTMLInputElement>('defender').value:undefined};
   report('Preparing exact transaction. Encryption can take time.');
   if(['SEAL_ROUND','FINALIZE_ROUND','SUBMIT_ATTEMPT','FINALIZE_ATTEMPT'].includes(chosen)&&!sdk){
@@ -195,7 +231,7 @@ function mount(mode:Mode){
  btn('discard')?.addEventListener('click',()=>{clearReview();renderActions();report('Review discarded.');});
  btn('send')?.addEventListener('click',()=>void run(async(signal,epoch)=>{
   if(!SIGNING_ENABLED||!prepared||!selected||!provider)throw Error('No reviewed transaction');
-  const p=prepared;clearReview();const execution=createConfidentialExecution({mode,wallet:selected,provider,journal:journal(),lock:lock()});
+  const p=prepared;clearReview();clearPrivate();const execution=createConfidentialExecution({mode,wallet:selected,provider,journal:journal(),lock:lock()});
   const result=await execution.submit({intent:p.intent,payload:p.payload,approval:p.intent.id,signal});
   if(!current(epoch,signal))return;
   if(result&&'transactionHash' in result&&typeof result.transactionHash==='string')field<HTMLInputElement>('hash').value=result.transactionHash;
@@ -220,6 +256,6 @@ function mount(mode:Mode){
  btn('replacement')?.addEventListener('click',()=>reconcile(true));
  function close(){detach();discovery?.close();discovery=null;cancel();walletSelect.replaceChildren(new Option('Choose wallet',''));record.value='';if(mode==='arena')field<HTMLInputElement>('defender').value='';field<HTMLInputElement>('hash').value='';panel.open=false;report('Choose a wallet to begin.');}
  new MutationObserver(()=>{if(overlay.hidden)close();}).observe(overlay,{attributes:true,attributeFilter:['hidden']});
- panel.addEventListener('toggle',()=>{if(panel.open){syncPending();renderActions();}else if(!overlay.hidden){clearReview();clearPlans();revision++;controller?.abort();controller=null;busy=false;}});
+ panel.addEventListener('toggle',()=>{if(panel.open){syncPending();renderActions();}else if(!overlay.hidden){clearReview();clearPlans();clearPrivate();revision++;controller?.abort();controller=null;busy=false;}});
  renderActions();syncPending();
 }
