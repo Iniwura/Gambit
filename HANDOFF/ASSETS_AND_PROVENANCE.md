@@ -19,3 +19,17 @@ Before reuse, enumerate files and commit history; locate external archives; veri
 Lurais/Verris, game references, screenshots and public skills are external references, not assets. Do not copy wholesale.
 
 For each approved asset record path, format/dimensions, creator/provider, license/commercial permission, editable source/export command, game usage, animation metadata, hash/version and visual QA. Never add secrets, copyrighted music, copied art, unlicensed packs or assets that leak tactics.
+
+
+## R36 source-asset availability audit — 30 November 2026
+
+Read-only scan of `design/arena-visual-track` found 311 tracked paths. The media-extension scan found eight SVG review boards under `art-production/design-r03/review/`; it found no tracked GLB/GLTF/FBX/OBJ model files, raster texture files, audio files or font files. This does **not** prove no external archive exists; it proves the referenced source bytes are not in the tracked branch tree.
+
+The R36 disclosure checkpoint references:
+- Source ZIP SHA-256: `77b4d599e51b1eb68c4833c52229dac96eebaea137e67c73fa91cc806b452987`
+- Standalone artifact SHA-256: `95f7423f941d9e08d505ab6d44445b36a5b8c5378589d3c50df5754c1215fa7e`
+
+Neither exact archive was retrievable from this repository or the accessible Library search during this audit. Consequently, model formats, texture completeness, animation clips, font/audio rights, source editability, attribution and commercial permission are **NOT VERIFIED**. Do not merge, copy into production, or claim the three-model package is present until the exact bytes are recovered and hashed against these references.
+
+Required next evidence: exact source ZIP and standalone build; full file inventory; per-asset creator/provider and license; proof of commercial use and redistribution rights; source/export instructions; model/texture/animation metadata; asset hashes; six-role coverage; runtime performance and visual QA. R36 remains a separate unapproved candidate.
+

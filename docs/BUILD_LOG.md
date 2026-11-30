@@ -714,3 +714,23 @@ The user authorized exactly two `SEAL_ROUND` transactions for Match `1`, Round `
 - Quality run [46416901459](https://github.com/Iniwura/Gambit/actions/runs/46416901459) currently records deterministic **392/392**, FHE mock **44/44**, Phaser typecheck/production build and all read-only deployment checks passed. The desktop/mobile browser job was still running when this entry was written; the complete 4/4 result remains pending.
 - No new transaction, deployment, owner-wallet signature, private decryption, live HCU measurement or new Arena V4 match was performed. Stage 1 remains OPEN and competition readiness remains **NO-GO** pending owner-controlled D1/D2 acceptance, live HCU, privacy review, novice playtests and independent adversarial review.
 
+
+
+## 2026-11-30 — 4/4 quality gate, browser evidence and R36 provenance audit
+
+**Code candidate:** [`305100d`](https://github.com/Iniwura/Gambit/commit/305100d6bb55f96bd32e16bc00eea44d0dd8cee2), draft PR #5. **Verified:** [quality run 46419344231](https://github.com/Iniwura/Gambit/actions/runs/46419344231) completed all four jobs successfully.
+
+- Root deterministic suite: **396/396 passed**. The command is `node --test tests/*.test.mjs`, which includes `tests/game-architecture-contract.test.mjs`.
+- FHEVM: **44 passing** mock tests; Solidity compile, static source inventories and SDK compatibility checks completed. Phaser typecheck and production build passed.
+- Browser job: real Chromium checks passed desktop and mobile. Local Arena Hotseat completed five actual local rounds and rematch on both viewports; tablet navigation at 710px and 820px had no occluded controls; Academy completed five rounds/15 lanes; Blacksite local rehearsal and recovery checks passed. Specific logs reported zero gameplay errors.
+- Browser wallet fixtures are explicitly synthetic: review-before-dispatch, account/network invalidation and reload recovery were exercised with zero real transactions. Live Arena V4/Neutral BLACKSITE debriefs were read through two providers with zero wallet calls and zero writes.
+- Nine screenshots were uploaded in artifact [`gambit-browser-evidence`](https://github.com/Iniwura/Gambit/actions/runs/46419344231/artifacts/15378857668), SHA-256 `ff774b23339396c5816e2f06617088d28b2010fe459b43b782c63f451d3f58b4`. Desktop screenshots are 1440×900; mobile screenshots 390×844. Preliminary inspection: desktop composition is legible; mobile battlefield and in-board labels are compressed. This is not human visual acceptance, and the 44px touch-target test remains unverified.
+- Read-only research preflight [46419344680](https://github.com/Iniwura/Gambit/actions/runs/46419344680) passed. GitHub Pages preview [46419334685](https://github.com/Iniwura/Gambit/actions/runs/46419334685) deployed successfully to `https://iniwura.github.io/Gambit/`.
+- Historical Duel #1 recovery [46419334769](https://github.com/Iniwura/Gambit/actions/runs/46419334769) passed **14/14**. ethPandaOps and Tenderly agree on the canonical submitted/resolved/finalized state; PublicNode is marked incomplete/pruned. The warning now accurately says Duel #1 is terminal. No signature, transaction, replay or quote was issued.
+- Static HCU inventories are not live measurements. CI explicitly records `liveHcuMeasured:false` and `liveDepthMeasured:false` for the relevant contracts. Published Devnet example limits are not verified Sepolia limits; EVM gas and local mock gas are not HCU.
+- No owner-controlled D1/D2 acceptance, fresh Arena V4 match, wallet permit signature, private decryption, new chain write, five-person novice test or ten-match competitive validation occurred. Stage 1 remains OPEN and release remains NO-GO.
+- R36 branch audit: `design/arena-visual-track` has 311 tracked paths; the media-extension scan found eight SVG review boards and no tracked GLB/GLTF/FBX/OBJ models, raster textures, audio or font files. R36 docs reference source ZIP SHA-256 `77b4d599e51b1eb68c4833c52229dac96eebaea137e67c73fa91cc806b452987` and standalone SHA-256 `95f7423f941d9e08d505ab6d44445b36a5b8c5378589d3c50df5754c1215fa7e`; those bytes were not retrievable from the repository or accessible Library search. Provenance/licensing is unaudited; do not merge R36.
+- PR #5 remains draft with 340 changed files, no submitted reviews/threads, and a large 813-commit comparison against `main`. Do not merge solely on CI success.
+
+**Next gate:** owner-controlled D1/D2, live HCU/latency measurement, five-person novice acceptance, ten additional independent human matches, network/storage privacy review, independent adversarial review, and recoverable/licensed R36 source assets. Keep signing disabled by default and preserve the deployed Arena V4 source fingerprint.
+

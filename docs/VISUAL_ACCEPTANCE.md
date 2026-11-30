@@ -36,3 +36,16 @@ Use a harsh independent 0-5 score. A public release requires **at least 4/5 in e
 - Animation should account for reduced-motion preferences before release.
 
 **Release guard:** don't mark this PR ready or advertise production-quality game visuals until a human screenshot review and real gameplay testing meet these criteria.
+
+
+## 2026-11-30 — preliminary screenshot review (not approval)
+
+Quality run [46419344231](https://github.com/Iniwura/Gambit/actions/runs/46419344231) passed the browser job and uploaded nine actual Chromium screenshots in [`gambit-browser-evidence`](https://github.com/Iniwura/Gambit/actions/runs/46419344231/artifacts/15378857668). The inspected images are 1440×900 desktop and 390×844 mobile.
+
+- Desktop: the three-lane reactor composition and command controls are legible at the captured 1440px viewport.
+- Mobile: the command deck remains available and stacked controls are visible, but the battlefield is compressed into a shallow upper pane; unit labels and in-board tactical text are small at 390px. Reassess whether the player can keep the battlefield visible and understand lane state while editing orders.
+- CI verifies layout/interaction and zero errors for the tested sessions; it does not measure the required 44×44 CSS-pixel targets, visual appeal, animation quality, frame rate, audio or accessibility.
+- The screenshots show cleartext local practice (the UI labels it as not encrypted), not a live two-player confidential match.
+
+No independent 0–5 visual scores were assigned and no human visual sign-off occurred. Keep the gate **NOT APPROVED** until the 44px target measurement, keyboard/touch/accessibility checks, licensed original art/audio and human review are recorded.
+

@@ -7,14 +7,39 @@ Updated 2026-11-30. Engineering work is in **draft PR #5** (`build/verified-firs
 
 ## Latest continuation checkpoint — 30 November 2026
 
-Latest code candidate: [d777b13](https://github.com/Iniwura/Gambit/commit/d777b1328cdc20002ba1608272814e4aa2f73f90). Current branch head: [8338a06](https://github.com/Iniwura/Gambit/commit/8338a0627617de22a6f21db791fbaf31cfc7695f), a documentation-only status/handoff update. Draft PR #5 remains open. Quality run [46416901459](https://github.com/Iniwura/Gambit/actions/runs/46416901459) has deterministic tests **392/392**, FHE mock tests **44/44**, Phaser typecheck/build and all read-only deployment checks passed; the desktop/mobile browser job was still running at this checkpoint, so this is not yet a 4/4 quality pass. Read-only public deployment preflight [46416901441](https://github.com/Iniwura/Gambit/actions/runs/46416901441) passed. GitHub Pages preview [46416891613](https://github.com/Iniwura/Gambit/actions/runs/46416891613) deployed successfully. Architecture-contract workflow was skipped by path filtering and is not claimed as passed.
+**Latest tested code candidate:** [`305100d`](https://github.com/Iniwura/Gambit/commit/305100d6bb55f96bd32e16bc00eea44d0dd8cee2), on `build/verified-first-slice`, draft PR #5. The PR remains open and draft; GitHub reports 340 changed files and no submitted reviews or review threads. The comparison with `main` reports 813 commits ahead and zero behind. A green CI run is not merge approval.
 
-The responsive desktop/tablet navigation now has collision tests at 710, 820, 1100, 1280 and 1440 pixels. A screenshot review found the mobile hotseat launcher label was lost by cloneNode(false); commit fb70011 restores the label and the current browser suite asserts its visible text and dialog semantics. The browser result is pending.
+### Verified CI and public preview
 
-Historical SquadGambit Duel #1 was recovered read-only through two independent providers in [workflow 46414216827](https://github.com/Iniwura/Gambit/actions/runs/46414216827): 13 focused tests passed; ethPandaOps and Tenderly agreed on the canonical opening receipt and finalized state. PublicNode was excluded for incomplete/pruned history. No transaction was replayed. The current deployment check also independently verified the SquadGambit runtime and counters through ethPandaOps and Tenderly; the historical open invitation is correctly marked already consumed and no new quote is generated.
+- [Quality run 46419344231](https://github.com/Iniwura/Gambit/actions/runs/46419344231) completed **4/4 jobs successfully**:
+  - Deterministic root suite: **396/396 passed**, including the architecture-contract test file through the root `tests/*.test.mjs` command.
+  - FHEVM Hardhat mock suite: **44 passing**; Solidity compile and HCU inventory completed.
+  - Phaser typecheck and production build: passed.
+  - Desktop/mobile real-Chromium gameplay and safety checks: passed.
+- [Read-only research deployment preflight 46419344680](https://github.com/Iniwura/Gambit/actions/runs/46419344680) passed.
+- [Static GitHub Pages preview 46419334685](https://github.com/Iniwura/Gambit/actions/runs/46419334685) deployed successfully to [https://iniwura.github.io/Gambit/](https://iniwura.github.io/Gambit/).
+- [Duel #1 read-only recovery 46419334769](https://github.com/Iniwura/Gambit/actions/runs/46419334769) passed **14/14 focused tests**. ethPandaOps and Tenderly independently confirm Duel #1 is submitted, resolved and finalized. PublicNode is recorded as incomplete/pruned. The corrected terminal warning says not to open or submit again. No signature or transaction was made.
 
-Arena V4 private own-spent recovery remains behind the separate VITE_GAMBIT_PRIVATE_RECOVERY=true research opt-in. The permit review pins Sepolia chain 11155111, the exact Arena V4 contract and Zama verifier, reconstructs the SDK EIP-712 payload, and discloses that the one-day permit is contract-scoped rather than cryptographically single-handle-scoped. The actual Zama SDK 3.8.0 compatibility probe passed using synthetic credentials: wallet signatures 0, transactions 0, private decryptions 0. Private operations have bounded timeouts/cancellation and one-handle/one-operation isolation. These are code and synthetic-test results, not owner-wallet acceptance. No real permit signature, private decryption, fresh Arena V4 match or new transaction was performed in this continuation. Stage 1 remains OPEN and competition readiness remains NO-GO until owner-controlled two-wallet gameplay, privacy review and human acceptance are complete.
+### Browser evidence reviewed
 
+The quality run produced nine Chromium screenshots in artifact [`gambit-browser-evidence`](https://github.com/Iniwura/Gambit/actions/runs/46419344231/artifacts/15378857668), SHA-256 `ff774b23339396c5816e2f06617088d28b2010fe459b43b782c63f451d3f58b4`. Desktop images are 1440×900; mobile images are 390×844.
+
+- Local five-round Arena Hotseat completed on desktop and mobile; the browser logs report five real local rounds, rematch/reopen recovery and zero gameplay errors.
+- Tablet navigation passed at 710px and 820px with no occluded controls.
+- Training completed five rounds and 15 lane resolutions on desktop and mobile.
+- Arena V4 and Neutral BLACKSITE live debriefs were read through two providers; they showed the recorded 27:0 and BREACHED / score 35 / heat 5 states with zero wallet calls and zero writes.
+- Synthetic signed-UI fixtures covered review-before-dispatch, account change, reload recovery and two-provider fixtures. They explicitly used synthetic wallet calls and **zero real transactions**.
+- The visual gate remains NOT APPROVED. Preliminary screenshot inspection finds the desktop composition legible, but the mobile battlefield is compressed and its in-board labels are small. The 44px touch-target requirement and independent human visual scoring remain unverified.
+
+### Non-negotiable limitations
+
+- No owner-controlled D1 permit ceremony, D2 fresh two-wallet Arena V4 match, real browser wallet signature, private decryption or new chain write was performed in this continuation.
+- Live Sepolia HCU and sequential depth remain **NOT MEASURED**. CI HCU numbers are static estimates based on published Devnet examples; they are not live Sepolia measurements and are not EVM gas.
+- No five-person novice study, ten-match repeated-human validation, independent adversarial review, production security audit, or final visual/audio acceptance has been completed.
+- R36 remains separate. Its tracked branch currently contains eight SVG review assets but no tracked 3D model, texture, audio or font files. The source ZIP and standalone build hashes cited by R36 are not currently retrievable from this repository or the accessible Library search; provenance/licensing therefore remains unaudited. Do not merge or ship R36 assets until the exact source bytes and licenses are available.
+- The November 26 independent review's 43/100 full-game and 57/100 competition scores are a historical baseline, not a new score for this candidate. No fresh independent score is claimed.
+
+**Release verdict: Stage 1 OPEN; competition release NO-GO.** The CI milestone is real, but it does not close human acceptance, live HCU, visual, fairness, repeatability or release gates.
 
 ## Current verified snapshot - Arena v3 Match #1 and four-pillar progress
 

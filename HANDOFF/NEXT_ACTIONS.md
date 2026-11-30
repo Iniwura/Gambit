@@ -2,45 +2,42 @@
 
 ## Current checkpoint — 30 November 2026
 
-- Latest code candidate: [d777b13](https://github.com/Iniwura/Gambit/commit/d777b1328cdc20002ba1608272814e4aa2f73f90). Current branch head: [8338a06](https://github.com/Iniwura/Gambit/commit/8338a0627617de22a6f21db791fbaf31cfc7695f), documentation-only follow-up. Draft PR #5 remains open.
-- Full quality run [46416901459](https://github.com/Iniwura/Gambit/actions/runs/46416901459): deterministic **392/392**, FHE mock **44/44**, TypeScript/production build passed, and read-only deployment checks passed. Desktop/mobile browser job was still running at the time this handoff was updated; do not claim 4/4 until it completes.
-- Public deployment preflight [46416901441](https://github.com/Iniwura/Gambit/actions/runs/46416901441) passed. GitHub Pages static preview [46416891613](https://github.com/Iniwura/Gambit/actions/runs/46416891613) deployed. Vercel remains subject to its build-rate-limit restriction.
-- Historical SquadGambit Duel #1 recovery [46414216827](https://github.com/Iniwura/Gambit/actions/runs/46414216827) passed 13 focused tests and was independently confirmed through ethPandaOps and Tenderly. Duel #1 is already finalized; do not replay it.
-- The current read-only SquadGambit deployment check confirms the pinned runtime and counters through two providers. The one-use Squad #1 invitation is already consumed; the quote script returns ALREADY_CONSUMED and sends no transaction.
-- Arena V4 own-spent recovery is implemented behind VITE_GAMBIT_PRIVATE_RECOVERY=true. The one-day Zama permit is contract-scoped, not cryptographically single-handle-scoped; the application requests only the current participant's own handle. SDK 3.8.0 unsigned compatibility probe passed with zero signatures, transactions or private decryptions.
-- The Solidity source file for the deployed Arena V4 contract must remain byte-for-byte identical to source commit a3a1df073a6881c8a08e74954b601b863f2b4969; comments affect Solidity metadata and the deployed runtime fingerprint. See [source fingerprint note](../docs/ARENA_V4_SOURCE_FINGERPRINT.md).
-- Stage 1 remains OPEN; competition readiness remains NO-GO. No owner wallet permit signature, private decryption, new V4 match or transaction has been performed in this continuation.
+- Latest tested code candidate: [`305100d`](https://github.com/Iniwura/Gambit/commit/305100d6bb55f96bd32e16bc00eea44d0dd8cee2), branch `build/verified-first-slice`, draft PR #5. The PR remains open/draft; it has 340 changed files, no submitted reviews or review threads, and the GitHub comparison reports 813 commits ahead of `main`. Do not merge merely because CI is green.
+- Full quality run [46419344231](https://github.com/Iniwura/Gambit/actions/runs/46419344231): **4/4 jobs passed** — deterministic **396/396**, FHEVM mock **44/44**, Phaser typecheck/build, desktop/mobile browser gameplay and safety checks.
+- Browser evidence artifact: [gambit-browser-evidence](https://github.com/Iniwura/Gambit/actions/runs/46419344231/artifacts/15378857668), SHA-256 `ff774b23339396c5816e2f06617088d28b2010fe459b43b782c63f451d3f58b4`. Nine screenshots reviewed; desktop composition is readable, mobile battlefield is compressed; visual approval remains open.
+- Read-only research preflight [46419344680](https://github.com/Iniwura/Gambit/actions/runs/46419344680) passed. GitHub Pages preview [46419334685](https://github.com/Iniwura/Gambit/actions/runs/46419334685) deployed to [https://iniwura.github.io/Gambit/](https://iniwura.github.io/Gambit/).
+- Historical Duel #1 recovery [46419334769](https://github.com/Iniwura/Gambit/actions/runs/46419334769) passed **14/14** and agrees through ethPandaOps and Tenderly. Duel #1 is finalized; never replay it. The consumed one-use invitation cannot be reopened.
+- Browser coverage includes local five-round Arena on desktop/mobile, training, Blacksite local rehearsal, account/network-change safety, two-provider public debriefs and synthetic review-before-dispatch fixtures. The synthetic wallet fixtures made zero real transactions.
+- Static HCU inventories completed, but live Sepolia HCU and sequential depth remain **NOT MEASURED**. Do not infer HCU from EVM gas or mock tests.
+- No owner-controlled D1/D2 wallet acceptance, new Arena V4 match, permit signature, private decryption or chain write was performed. Stage 1 remains OPEN and competition readiness remains NO-GO.
+- R36 asset provenance remains BLOCKED: the design branch tracks eight SVG review assets, but the referenced source ZIP/standalone bytes are not retrievable from the repository or accessible Library search. No model/texture/audio/font license audit can be completed without those exact bytes.
 
-## First task for the incoming agent
+## Execution order — do not skip gates
 
-1. Confirm browser job and screenshots in quality run 46416901459. Inspect desktop, mobile and tablet layouts, especially the mobile Arena Hotseat launcher label, console/network errors, and all negative-path checks. A job-level green status alone is not sufficient.
-2. After browser CI passes, perform the owner-controlled D1/D2 acceptance ceremony from docs/STAGE_1_PLAYER_ACCEPTANCE_PROTOCOL.md using two distinct owner-controlled Sepolia wallets and separate browser profiles. No wallet action is authorized by this handoff.
-3. For each player, review the exact one-day, contract-scoped Zama permit in the wallet; confirm signer, Sepolia chain, pinned contract and verifier. Reject any mismatch. The permit signature is not a transaction. Never decrypt the opponent's handle or record plaintext.
-4. Create a fresh Arena V4 match only after the challenger explicitly reviews and approves the exact transaction. Both players must independently approve their own seal transactions, complete all five rounds, and reconcile every receipt and final state through two providers. Never retry an uncertain write.
-5. Run account-change, cancellation, timeout, replay and privacy negative cases. Measure live HCU separately from EVM gas; mock gas is not HCU.
-6. Conduct consented novice playtests and independent adversarial technical/gameplay review. Record real evidence; do not substitute synthetic fixtures or the already-completed 27:0 match as a balance benchmark.
-7. Keep default signing disabled, BLACKSITE reward progression disabled, and R36 frozen until its asset provenance/licensing and functional gates are approved.
+1. **Preserve the tested candidate.** Keep PR #5 draft while reviewing the 340-file diff and the large branch history. No merge, redeployment, or source-fingerprint change without a separate review and approval.
+2. **Recover R36 source material.** Obtain the exact source ZIP and standalone build matching the hashes in `docs/R36_DISCLOSURE_UX_AND_REVIEW.md`. Inventory every model, texture, font, sound, animation and license; compare the result to the engineering branch. Keep R36 separate until this audit passes.
+3. **Complete owner-controlled D1.** The owner runs the one-day contract-scoped Zama permit ceremony from `docs/STAGE_1_PLAYER_ACCEPTANCE_PROTOCOL.md` using their own active-match participant wallet. Verify exact signer, Sepolia chain, verifier, contract scope and one-day duration. Reject mismatches. It is a typed-data signature, not a transaction. Never ask for or handle private keys, seed phrases, opponent handles or decrypted values.
+4. **Complete owner-controlled D2.** Use two distinct owner-controlled Sepolia accounts and separate browser profiles. Create one fresh Arena V4 match only after the challenger reviews and approves the exact transaction. Each player separately approves their own seal. Complete all five rounds and reconcile every receipt/state through two providers. Stop and reconcile before any retry if a transaction result is uncertain.
+5. **Measure real protocol performance.** Measure live HCU and sequential depth separately from EVM gas; record SDK encryption, relayer, wallet prompt, confirmation, KMS and end-to-end elapsed times. Do not use static estimates as live measurements.
+6. **Run player acceptance.** Recruit five consented first-time players for the protocol in `docs/STAGE_1_PLAYER_ACCEPTANCE_PROTOCOL.md`; record time to first choice, five comprehension questions, completion, voluntary rematch and Blacksite observations without coaching. Keep all raw records anonymous and honest.
+7. **Validate competitive repeatability.** Run at least ten additional independent human matches, test first/second-sealer fairness, adaptive strategies, abandonment and recovery, and publish p50/p95 latency. The existing 27:0 Arena V4 result is not a balance benchmark.
+8. **Close release gates.** Complete independent adversarial technical/gameplay review, network/storage privacy inspection, 44px mobile touch-target verification, human visual acceptance, original/licensed art/audio, accessible settings, hosted judge onboarding, three-minute real-person pitch and X thread/article.
 
-This is the continuation point. Do not restart architecture from scratch, redeploy contracts, replay a completed match/mission, or merge R36 before its assets and licenses are audited.
+## Gate 0: source of truth
 
-## Gate 0: re-establish source of truth
-- Fetch current branch HEAD, PR #5, open workflow runs and recent failed/superseded jobs.
-- Inspect changes since last documented green commit.
-- Treat [quality run 46416901459](https://github.com/Iniwura/Gambit/actions/runs/46416901459) as the current full CI run for code candidate d777b13; inspect the browser job and screenshots before marking 4/4. Confirm that branch head 8338a06 contains only documentation updates.
-- Confirm visual branch and separately supplied source archive are accessible.
-- Verify prior chat claims in GitHub before relying on them.
+- Recheck PR #5, exact branch HEAD, current CI and preview before any code write.
+- The latest tested code is `305100d`; subsequent documentation-only commits must not be described as new code validation unless CI reruns.
+- Root deterministic tests include `tests/game-architecture-contract.test.mjs`; the separate architecture-contract workflow is skipped for draft PRs, not a substitute for the root suite.
+- Keep all historical live matches/mission records read-only. Do not replay, re-open, or create replacement transactions for completed/consumed records.
 
-## Gate 1: finish functional Stage 1
-1. Static Arena V4/BLACKSITE ABI, SDK, ACL and privacy boundary review is substantially complete; repeat it on any contract/SDK change. Preserve the deployed V4 source fingerprint.
-2. Browser-side Arena V4 private own-spent recovery is implemented behind the opt-in flag with participant ACL and no public plaintext/rival access; complete owner-wallet acceptance.
-3. Exercise real wallet UX with owner-controlled wallets, exact review-before-sign, and no automatic transactions. Synthetic-wallet tests are insufficient.
-4. Deterministic canonical transaction/reload/replacement/timeout recovery and two-provider consistency tests are implemented; finish owner-controlled real-wallet acceptance.
-5. Local five-round gameplay and BLACKSITE rehearsal are implemented; finish the current desktop/tablet/phone browser suite and inspect screenshots/console/network errors.
-6. Conduct novice playtests using docs/STAGE_1_PLAYER_ACCEPTANCE_PROTOCOL.md. Record consented comprehension, time-to-first-choice, completion, confusion and voluntary rematch. Do not coach during measured runs.
-7. Review balance with self-play, exploit search and independent players. 27:0 is not a balance benchmark.
-8. Complete all four pillars; keep planned systems labelled planned.
-9. Close P0/P1 defects, update docs and run full CI on exact candidate commit.
-10. Obtain independent adversarial technical/gameplay review.
+## Gate 1: functional Stage 1
+
+- **Implemented and CI verified:** responsive local five-round Arena, Academy, local Blacksite, Commander public reader, wallet/account/network negative cases, reviewed transaction-intent fixtures, two-provider public readers, canonical receipt recovery and fail-closed timeout/replay tests.
+- **Still requires owner/human evidence:** D1 own-spent recovery, D2 real two-wallet five-round match, live HCU, five-player comprehension, ten additional competitive matches, network/storage privacy inspection and independent adversarial review.
+- **Not production-integrated:** Arena V4 confidential-activation gameplay, Blacksite mission candidate and Blacksite rewards/ranking. Keep signing disabled by default and reward progression disabled.
+- **Not visually approved:** R36 assets, full character/environment art, animation/audio and mobile visual hierarchy. Do not move graphics freeze or merge R36 until provenance and functional acceptance pass.
+
+This is the current continuation point. Preserve the long-term four-pillar scope, but prioritize an exceptional, repeatable, honest Arena. Do not substitute more documentation or a green mock suite for the missing human and live-chain evidence.
 
 ## Gate 2: freeze mechanics and UX
 Only after Gate 1: freeze rules/state contracts, end-to-end UI and responsive interaction; approve art direction and asset list; define audio/accessibility; establish visual regression baselines.
