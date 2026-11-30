@@ -15,8 +15,9 @@ on:
 permissions:
   contents: read
 jobs:
+  # This is a deterministic local contract test: no network, wallet, secrets or
+  # browser UI. Run it for draft PRs too so the architecture gate is never skipped.
   pure-game-shell:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
