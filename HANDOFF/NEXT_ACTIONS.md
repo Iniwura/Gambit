@@ -1,5 +1,16 @@
 # Next actions — ordered execution plan
 
+## Current continuation — CLI-only wallet acceptance
+
+The challenger and defender are available only through the local Hardhat CLI. Do not attempt browser wallet acceptance by exporting/importing secrets. The old `play-arena-v4-sepolia.ts` is a one-off Match #1 harness with a single global approval token for 21 transactions; do not rerun it.
+
+- Read-only preflight added: `fhe/scripts/check-arena-v4-cli-wallets.ts`.
+- Command: `cd fhe && npm run check:arena:v4:cli`.
+- It checks Sepolia, pinned runtime, signer order/addresses/balances and Match #1 terminal state. It performs zero signatures, transactions or private decryptions.
+- Await the sanitized local output. Then implement a fresh-match CLI runner with individual approval before every transaction and separately reviewed D1 permit ceremonies for each account.
+- Full safety protocol: [CLI_WALLET_ACCEPTANCE.md](CLI_WALLET_ACCEPTANCE.md).
+
+
 ## Latest checkpoint — 30 November 2026 (supersedes the historical snapshot below)
 
 - Exact tested branch HEAD: `555c5c6b09eb37d42e50ad8d0572a68f6371afa6`.
