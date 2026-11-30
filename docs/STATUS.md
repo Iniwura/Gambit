@@ -5,38 +5,18 @@ A complete project transfer pack is maintained in [HANDOFF/README.md](../HANDOFF
 
 Updated 2026-11-30. Engineering work is in **draft PR #5** (`build/verified-first-slice`), not merged to main.
 
-## Latest continuation checkpoint — 30 November 2026
+## Latest continuation checkpoint — 30 November 2026 (CLI-only wallet path)
 
-**Latest tested code candidate:** [`555c5c6`](https://github.com/Iniwura/Gambit/commit/555c5c6b09eb37d42e50ad8d0572a68f6371afa6), branch `build/verified-first-slice`. Draft PR [#5](https://github.com/Iniwura/Gambit/pull/5) remains open and unmerged. The default branch was not changed.
+**Branch:** `build/verified-first-slice`. The last verified full quality run on `ef700493` passed 4/4 jobs. New CLI preflight changes are on the current branch and their CI is running; do not treat the earlier run as verification of the new commits.
 
-### Verified quality gate
+- The two documented accounts are controlled through local Hardhat CLI only, not browser-injected wallets.
+- Added `fhe/scripts/check-arena-v4-cli-wallets.ts` and `npm run check:arena:v4:cli`. This read-only preflight verifies Sepolia, pinned Arena V4 runtime, signer order/addresses/balances, and Match #1 terminal state. It performs no signatures, transactions, permits or private decryptions.
+- The previous `fhe/scripts/play-arena-v4-sepolia.ts` is a historical one-off harness hard-coded to Match #1 and a single global authorization token for 21 transactions. **Do not rerun it** for fresh acceptance.
+- Await local preflight output. Next implementation is a CLI-native runner with a distinct interactive approval for every write and separately reviewed one-day contract-scoped D1 permits for each participant.
+- Fresh match creation, CLI D1, CLI D2, human visual acceptance, HCU/sequential-depth measurement and production approval remain open.
+- Detailed procedure: [HANDOFF/CLI_WALLET_ACCEPTANCE.md](../HANDOFF/CLI_WALLET_ACCEPTANCE.md).
 
-- [Full quality run 46445903654](https://github.com/Iniwura/Gambit/actions/runs/46445903654) completed **4/4 jobs successfully**:
-  - FHEVM compile and mock tests;
-  - Phaser typecheck and production build;
-  - deterministic rules;
-  - desktop/mobile Chromium gameplay and safety acceptance.
-- [Browser evidence artifact](https://github.com/Iniwura/Gambit/actions/runs/46445903654/artifacts/15392221953) and [static game preview artifact](https://github.com/Iniwura/Gambit/actions/runs/46445903654/artifacts/15391832520) were uploaded.
-- Browser logs confirm the private-activation default gate blocks unknown availability on desktop and mobile, V4 unsigned preparation rejects unread state and invalidates account changes, and local five-round matches pass on both viewports.
-- Synthetic wallet fixtures exercised review-before-dispatch. They sent **zero real transactions**. No owner-controlled wallet signature, D1 permit ceremony, private decryption, or new D2 match was performed by this CI run.
-
-### Pinned Arena V4 research deployment
-
-- Ethereum Sepolia, chain ID `11155111`.
-- Contract: `0x5F9e0030233370a913780EC9CCb58183C4672c13`.
-- Runtime hash: `0x6f58a369687239e1398f8f5d943825b59a1c47326fd450171ec78e150408544d`.
-- Exact deployed source and immutability warning: [Arena V4 source fingerprint](ARENA_V4_SOURCE_FINGERPRINT.md).
-- Documented Match #1 is complete and independently verified. It must not be replayed or reused for D1.
-
-### Remaining acceptance gates
-
-- **D1 owner-controlled private recovery:** OPEN. Must be performed by each participant on a fresh active match before their own seal. The Zama V1 permit is contract-scoped for one day, not single-handle scoped; GAMBIT requests only the participant's own spent-state handle.
-- **D2 owner-controlled two-wallet match:** OPEN. Requires two distinct owner-controlled Sepolia accounts, fresh match creation, and a separate explicit approval for each transaction.
-- **Live HCU and sequential depth:** NOT MEASURED. Do not infer these from EVM gas or mock tests.
-- **Human player testing, visual acceptance, independent adversarial review and asset provenance:** OPEN.
-- **Production/competition release:** NO-GO until remaining evidence is collected and reviewed.
-
-The detailed latest checkpoint and exact next steps are recorded in [HANDOFF/ACCEPTANCE_CHECKPOINT_2026-11-30.md](../HANDOFF/ACCEPTANCE_CHECKPOINT_2026-11-30.md). No merge, production deployment, wallet signature or chain write is authorized by this status update.
+No new wallet signature or chain transaction was requested by this continuation.
 
 ## Current verified snapshot - Arena v3 Match #1 and four-pillar progress
 
