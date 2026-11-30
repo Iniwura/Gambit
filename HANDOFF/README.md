@@ -12,6 +12,7 @@ Recorded Zama Season 5 deadline: 2026-12-14; verify current official rules.
 2. ../docs/GAMBIT_MASTER_SCOPE.md
 3. ../docs/STATUS.md
 4. ACCEPTANCE_CHECKPOINT_2026-11-30.md — latest 4/4 CI result and remaining owner-controlled D1/D2 gates
+5. CLI_WALLET_ACCEPTANCE.md — safe CLI-only wallet acceptance path
 5. ../docs/BUILD_LOG.md
 6. ../docs/GAME_ARCHITECTURE_V1.md
 7. ../docs/STAGE_1_PLAYER_ACCEPTANCE_PROTOCOL.md
