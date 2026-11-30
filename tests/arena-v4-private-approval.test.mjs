@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Wallet} from 'ethers';
 import {reviewArenaV4PrivatePermit} from '../src/arena/v4-private-permit.mjs';
-import {authorizeReviewedArenaV4Permit,arenaV4PrivateActivationAvailable} from '../src/arena/v4-private-approval.mjs';
+import {authorizeReviewedArenaV4Permit,arenaV4PrivateActivationAvailable,arenaV4PermitConsentText} from '../src/arena/v4-private-approval.mjs';
 const C='0x'+'1'.repeat(40),V='0x'+'2'.repeat(40),OTHER='0x'+'3'.repeat(40),signer=Wallet.createRandom();
 function fixture(){
  const now=Math.floor(Date.now()/1000),primary='UserDecryptRequestVerification';
@@ -50,4 +50,12 @@ test('state or account change during explicit confirmation blocks wallet signatu
 test('abort before confirmation blocks all wallet calls',async()=>{
  const {f,args}=fixture(),controller=new AbortController();controller.abort();args.signal=controller.signal;
  await assert.rejects(authorizeReviewedArenaV4Permit(args));assert.deepEqual(f.calls,[]);
+});
+
+test('permit consent summary states exact signer, chain, verifier, contract-wide scope and expiry',()=>{
+ const {args}=fixture();const text=arenaV4PermitConsentText(args.review);
+ for(const part of ['Ethereum Sepolia (chain 11155111)',args.review.actor,args.review.verifier,
+  args.review.contract,'NOT single-handle scoped','one encrypted GAMBIT spent-state handle',
+  'one day','EIP-712 signature only','no gas','no on-chain transaction'])
+  assert.ok(text.includes(part),'missing consent disclosure: '+part);
 });

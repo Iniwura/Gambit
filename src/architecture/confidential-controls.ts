@@ -6,7 +6,7 @@ import {discoverInjectedWallets} from '../chain/wallet-discovery.mjs';
 import {createArenaV4SdkSession} from '../arena/v4-sdk-session';
 import {createArenaV4PrivateDecryptor} from '../arena/v4-private-sdk-session';
 import {recoverArenaV4OwnSpent} from '../arena/v4-private-spent-recovery.mjs';
-import {authorizeReviewedArenaV4Permit,arenaV4PrivateActivationAvailable} from '../arena/v4-private-approval.mjs';
+import {authorizeReviewedArenaV4Permit,arenaV4PrivateActivationAvailable,arenaV4PermitConsentText} from '../arena/v4-private-approval.mjs';
 import {arenaV4ReadOnlyWallet,readArenaV4SelectedAccount} from '../arena/v4-fhe-preparation.mjs';
 import {readCorroboratedArenaV4,readCorroboratedNeutralBlacksite} from '../chain/public-state-corroboration.mjs';
 import {prepareConfidentialAction} from './confidential-action-controller.mjs';
@@ -204,7 +204,7 @@ function mount(mode:Mode){
    const decryptOwn=createArenaV4PrivateDecryptor({wallet:chosenWallet,expectedActor:chosenActor,
     contract:RESEARCH_DEBRIEF_PINS.arena.address,signal,authorizePermit:review=>authorizeReviewedArenaV4Permit({
      wallet:chosenWallet,review,expectedActor:chosenActor,expectedContract:RESEARCH_DEBRIEF_PINS.arena.address,
-     signal,isCurrent:valid,confirmReview:()=>window.confirm('Private GAMBIT recovery: authorize a one-day Zama user-decryption permit for '+chosenActor+' on Sepolia, contract '+RESEARCH_DEBRIEF_PINS.arena.address+'. The permit covers your ACL-entitled values in this contract; this app requests only your activation flag. No transaction, gas or token transfer. Continue to wallet signature?')
+     signal,isCurrent:valid,confirmReview:()=>window.confirm(arenaV4PermitConsentText(review))
     })});
    report('Checking private recovery eligibility. No transaction will be sent.');
    const spent=await recoverArenaV4OwnSpent({wallet:chosenWallet,providers:readers,manifest:RESEARCH_DEBRIEF_PINS.arena,matchId:n,expectedActor:chosenActor,expectedRound:round,decryptOwn,signal});
