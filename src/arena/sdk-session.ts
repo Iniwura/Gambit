@@ -27,6 +27,7 @@ export async function createArenaV3SdkSession(wallet:ArenaWallet,signal?:AbortSi
     // Vite's node_modules worker URL can remain unresolved in the live
     // browser bundle. Keep this narrow Arena path deterministic and visible;
     // the SDK still uses the real Sepolia relayer and WASM encryption.
+    telemetry:'off', // No SDK usage headers/query metadata leave the browser for this privacy-first game.
     relayers:{[liveSepolia.id]:web({offloadEncrypt:false})}
   }));
   return Object.freeze({actor,wallet:ethereum,provider,sdk});

@@ -23,6 +23,7 @@ export async function createArenaV4SdkSession(wallet:ArenaWallet,signal?:AbortSi
   const liveSepolia={...sepolia,network:network as any};
   const sdk=new ZamaSDK(createConfig({
     chains:[liveSepolia],ethereum:ethereum as any,
+    telemetry:'off', // No SDK usage headers/query metadata leave the browser for this privacy-first game.
     relayers:{[liveSepolia.id]:web({offloadEncrypt:false})}
   }));
   return Object.freeze({actor,wallet:ethereum,provider,sdk});
