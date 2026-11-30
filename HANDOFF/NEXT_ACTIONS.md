@@ -2,7 +2,7 @@
 
 ## Current checkpoint — 30 November 2026
 
-- Candidate: [d777b13](https://github.com/Iniwura/Gambit/commit/d777b1328cdc20002ba1608272814e4aa2f73f90), draft PR #5.
+- Latest code candidate: [d777b13](https://github.com/Iniwura/Gambit/commit/d777b1328cdc20002ba1608272814e4aa2f73f90). Current branch head: [8338a06](https://github.com/Iniwura/Gambit/commit/8338a0627617de22a6f21db791fbaf31cfc7695f), documentation-only follow-up. Draft PR #5 remains open.
 - Full quality run [46416901459](https://github.com/Iniwura/Gambit/actions/runs/46416901459): deterministic **392/392**, FHE mock **44/44**, TypeScript/production build passed, and read-only deployment checks passed. Desktop/mobile browser job was still running at the time this handoff was updated; do not claim 4/4 until it completes.
 - Public deployment preflight [46416901441](https://github.com/Iniwura/Gambit/actions/runs/46416901441) passed. GitHub Pages static preview [46416891613](https://github.com/Iniwura/Gambit/actions/runs/46416891613) deployed. Vercel remains subject to its build-rate-limit restriction.
 - Historical SquadGambit Duel #1 recovery [46414216827](https://github.com/Iniwura/Gambit/actions/runs/46414216827) passed 13 focused tests and was independently confirmed through ethPandaOps and Tenderly. Duel #1 is already finalized; do not replay it.
@@ -26,16 +26,16 @@ This is the continuation point. Do not restart architecture from scratch, redepl
 ## Gate 0: re-establish source of truth
 - Fetch current branch HEAD, PR #5, open workflow runs and recent failed/superseded jobs.
 - Inspect changes since last documented green commit.
-- Verify run 45985715085 still corresponds to current artifact; check newer Actions.
+- Treat [quality run 46416901459](https://github.com/Iniwura/Gambit/actions/runs/46416901459) as the current full CI run for code candidate d777b13; inspect the browser job and screenshots before marking 4/4. Confirm that branch head 8338a06 contains only documentation updates.
 - Confirm visual branch and separately supplied source archive are accessible.
 - Verify prior chat claims in GitHub before relying on them.
 
 ## Gate 1: finish functional Stage 1
-1. Audit Arena V4 and BLACKSITE controls against real ABIs and current Zama SDK.
-2. Finish browser-side Arena V4 private spent-state recovery with participant ACL and no public plaintext/rival access.
-3. Exercise real wallet UX with owner-controlled wallet, exact review-before-sign, no automatic transactions. Synthetic-wallet tests are insufficient.
-4. Complete canonical transaction/reload/replacement/timeout recovery and two-provider consistency tests.
-5. Complete local five-round gameplay and BLACKSITE rehearsal on desktop/tablet/phone; inspect console/network errors.
+1. Static Arena V4/BLACKSITE ABI, SDK, ACL and privacy boundary review is substantially complete; repeat it on any contract/SDK change. Preserve the deployed V4 source fingerprint.
+2. Browser-side Arena V4 private own-spent recovery is implemented behind the opt-in flag with participant ACL and no public plaintext/rival access; complete owner-wallet acceptance.
+3. Exercise real wallet UX with owner-controlled wallets, exact review-before-sign, and no automatic transactions. Synthetic-wallet tests are insufficient.
+4. Deterministic canonical transaction/reload/replacement/timeout recovery and two-provider consistency tests are implemented; finish owner-controlled real-wallet acceptance.
+5. Local five-round gameplay and BLACKSITE rehearsal are implemented; finish the current desktop/tablet/phone browser suite and inspect screenshots/console/network errors.
 6. Conduct novice playtests using docs/STAGE_1_PLAYER_ACCEPTANCE_PROTOCOL.md. Record consented comprehension, time-to-first-choice, completion, confusion and voluntary rematch. Do not coach during measured runs.
 7. Review balance with self-play, exploit search and independent players. 27:0 is not a balance benchmark.
 8. Complete all four pillars; keep planned systems labelled planned.
