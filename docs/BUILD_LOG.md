@@ -57,6 +57,39 @@ against the two live read-only endpoints, publish this coherent fix through
 the existing draft PR path, and obtain a fresh full CI run. BLACKSITE remains
 research-only with no XP, rank or achievement progression.
 
+## 2026-11-30 — Full quality verification and aging-chain CI repair
+
+**VERIFIED on remote commit 21e242e:** [GAMBIT quality run
+46398017699](https://github.com/Iniwura/Gambit/actions/runs/46398017699) passed
+all four jobs. The deterministic job recorded **373/373 root tests**, the FHE
+job recorded **44 passing mock tests**, the game job passed typecheck/build,
+compiled runtime fixture checks and the real SDK permit probe, and the browser
+job passed the full desktop/mobile/tablet suite. The new positive Commander
+browser path reached `partial` through the live two-provider read on both
+desktop and mobile with zero wallet calls and zero writes. [Research public
+preflight 46398017856](https://github.com/Iniwura/Gambit/actions/runs/46398017856)
+also passed and independently matched the exact runtime simulation across
+PublicNode, Tenderly and ethPandaOps. No deployment, signing or transaction
+occurred.
+
+**CI FOLLOW-UP IMPLEMENTED / LOCAL LIVE READ VERIFIED:** the aging Sepolia
+chain had moved beyond the old legacy profile gate's 12/24-page assumptions.
+The approved read-only SquadGambit profile/discovery bounds now use 1,800-block
+pages, a finite 48-page maximum and a 120-second subprocess ceiling. The rules
+and Pages workflows now compile the ignored Arena V4 fixture before running
+root tests, fixing the same deterministic artifact omission in both paths.
+Local ethPandaOps verification completed the legacy discovery in 38 pages and
+the Commander read in 38 pages with one authentic Duel #1, one verified win,
+zero signatures and zero transactions. The provider wrapper also passed after
+PublicNode's explicit pruned-history retry.
+
+The failed jobs on 21e242e were therefore diagnosed as infrastructure/gate
+freshness issues, not evidence of a gameplay regression: Rules and Pages both
+ran root tests before compiling the fixture; the Phase 1 workflow stopped at
+the old 24-page discovery bound and skipped its Commander step. The next
+publication must verify those repaired workflows. The separate live Squad
+checks remain non-gating and correctly report unavailable/expired evidence.
+
 ## 2026-11-30 — Commander public-history two-provider corroboration
 
 **IMPLEMENTED / NOT YET TESTED IN CI:** the Commander public profile now scans

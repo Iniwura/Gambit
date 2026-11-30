@@ -20,15 +20,15 @@ const provider=new JsonRpcProvider(
 try{
   const discovered=[];
   let cursor=null,complete=false,pages=0;
-  for(;pages<24;pages++){
+  for(;pages<48;pages++){
     const result=await discoverApprovedFinalizedDuels(provider,{
-      cursor,maxBlocks:1200
+      cursor,maxBlocks:1800
     });
     discovered.push(...result.candidates);
     cursor=result.nextCursor;
     if(result.complete){complete=true;pages++;break;}
   }
-  if(!complete)throw Error('Read-only discovery scan did not complete within 24 pages');
+  if(!complete)throw Error('Read-only discovery scan did not complete within 48 pages');
   const discovered1=discovered.filter(d=>d.duelId==='1');
   if(discovered1.length!==1)
     throw Error('Canonical Duel #1 not uniquely discovered from public logs');

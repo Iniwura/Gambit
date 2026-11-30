@@ -19,7 +19,7 @@ import {verifyArenaProfileRecord,deriveCommanderArenaProfile}
 import {TRUSTED_SQUAD_GAMBIT_SEPOLIA as PIN}
   from './trusted-deployments.mjs';
 
-const MAX_PAGES=16;
+const MAX_PAGES=48;
 const MAX_CANDIDATES=100;
 const HASH=/^0x[0-9a-fA-F]{64}$/;
 function assert(ok,message){
@@ -70,7 +70,7 @@ export async function loadApprovedCommanderPublicHistory(
   for(let i=0;i<maxPages;i++){
     checkAbort(signal);
     const page=await discoverApprovedFinalizedDuels(provider,{
-      cursor,maxBlocks:1200
+      cursor,maxBlocks:1800
     });
     checkAbort(signal);
     assert(page.authority==='UNVERIFIED_CANDIDATES_ONLY'&&

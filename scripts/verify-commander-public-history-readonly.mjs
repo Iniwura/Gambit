@@ -17,7 +17,7 @@ try{
   let lastProgress=null;
   const result=await loadApprovedCommanderPublicHistory(provider,
     '0x7d567Fa1d5fe35737BbF045f47667e13298Ee176',{
-      maxPages:12,onProgress:state=>{lastProgress=state;}
+      maxPages:48,onProgress:state=>{lastProgress=state;}
     });
   if(!result.fullHistoryObserved||result.status!=='COMPLETE_RPC_SCAN')
     throw Error('Do not claim full history: bounded public scan incomplete');

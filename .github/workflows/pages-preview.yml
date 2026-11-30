@@ -53,6 +53,7 @@ jobs:
 
       - name: Verify rules and client type safety
         run: |
+          npm --prefix fhe run compile
           node --test tests/*.test.mjs
           npm run typecheck
 

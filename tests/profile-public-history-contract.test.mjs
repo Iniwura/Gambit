@@ -36,7 +36,7 @@ test('player opts in with an exact valid address; invalid identity fails before 
 test('strict resource bounds and progress arguments fail without network effects',async()=>{
   const x=fakeProvider();
   for(const options of [
-    null,[],{maxPages:0},{maxPages:-1},{maxPages:17},
+    null,[],{maxPages:0},{maxPages:-1},{maxPages:49},
     {maxPages:1.5},{maxPages:'12'},{onProgress:true}
   ]){
     await assert.rejects(loadApprovedCommanderPublicHistory(

@@ -9,7 +9,7 @@ const result=runReadOnlyProviderPolicy((endpoint,index)=>{
  console.log('GAMBIT_READONLY_PROVIDER_ATTEMPT '+(index+1));
  const child=spawnSync(process.execPath,[fileURLToPath(new URL(script,import.meta.url))],{
   env:{...process.env,GAMBIT_SEPOLIA_RPC_READONLY:endpoint},
-  encoding:'utf8',timeout:70000,maxBuffer:4*1024*1024
+  encoding:'utf8',timeout:120000,maxBuffer:4*1024*1024
  });
  const output=(child.stdout??'')+'\n'+(child.stderr??'');
  process.stdout.write(child.stdout??'');process.stderr.write(child.stderr??'');
