@@ -30,6 +30,10 @@ jobs:
           node-version: '22'
       - name: Install deterministic test dependencies
         run: npm ci --no-audit --no-fund
+      - name: Compile exact Arena V4 fixture used by deterministic recovery tests
+        run: |
+          npm --prefix fhe install --no-audit --no-fund
+          npm --prefix fhe run compile
       - name: Run deterministic rules and arena tests
         run: node --test tests/*.test.mjs
 
