@@ -223,3 +223,24 @@ test('skips a provider that explicitly reports pruned history and requires two i
   assert.deepEqual(result.independentProviders,['ethpandaops','tenderly']);
   assert.deepEqual(result.incompleteProviders,['pruned-archive']);
 });
+
+test('splits the ethpandaops maximum allowed range error',async()=>{
+  const successful=[],provider={getLogs:async request=>{
+    const from=Number(request.fromBlock),to=Number(request.toBlock);
+    if(to-from+1>30000){
+      const error=Error('could not coalesce error');
+      error.error={code:-32012,message:'getLogs request exceeded max allowed range'};
+      throw error;
+    }
+    successful.push([from,to]);
+    return [{blockNumber:from}];
+  }};
+  const logs=await getLogsWithRangeFallback(provider,{fromBlock:500,toBlock:90500});
+  successful.sort((a,b)=>a[0]-b[0]);
+  assert.equal(successful[0][0],500);
+  for(let i=1;i<successful.length;i++)
+    assert.equal(successful[i][0],successful[i-1][1]+1);
+  assert.equal(successful.at(-1)[1],90500);
+  assert.ok(successful.every(([from,to])=>to-from+1<=30000));
+  assert.deepEqual(logs.map(log=>log.blockNumber),successful.map(([from])=>from));
+});

@@ -27,7 +27,10 @@ const isMaximumLogRangeError=error=>{
   const code=Number(error?.error?.code??error?.code??error?.info?.error?.code);
   const messages=[error?.message,error?.error?.message,error?.info?.error?.message]
     .filter(value=>typeof value==='string').join(' ').toLowerCase();
-  return code===-32701&&messages.includes('maximum block range');
+  return (code===-32701&&messages.includes('maximum block range'))||
+    (code===-32012&&messages.includes('getlogs request exceeded max allowed range'))||
+    (code===-32005&&messages.includes('log response size exceeded'))||
+    (code===-32602&&messages.includes('eth_getlogs is limited'));
 };
 
 /**
