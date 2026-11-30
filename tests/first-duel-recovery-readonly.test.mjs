@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Interface,keccak256} from 'ethers';
 import {FIRST_SEAL} from '../scripts/verify-first-squad-seal-readonly.mjs';
-import {recoverFirstDuelPublic} from '../scripts/recover-first-duel-readonly.mjs';
+import {getLogsWithRangeFallback,recoverFirstDuelPublic} from '../scripts/recover-first-duel-readonly.mjs';
 
 const CONTRACT='0x493aBFFE41869135d153D6EEfCCA4BcdC61d5134';
 const ABI=new Interface([
@@ -116,4 +116,57 @@ test('fail closed on invalid chain or wrong runtime',async()=>{
   const g=fixture(true);
   g.manifest.runtimeKeccak256='0x'+'0'.repeat(64);
   await assert.rejects(recoverFirstDuelPublic(g.provider,g.manifest),/contract runtime/);
+});
+
+test('splits the exact Sepolia maximum-block-range error and preserves contiguous coverage',async()=>{
+  const successfulRanges=[],requests=[];
+  const provider={getLogs:async request=>{
+    const from=Number(request.fromBlock),to=Number(request.toBlock);
+    requests.push([from,to]);
+    assert.equal(request.address,CONTRACT);
+    assert.equal(request.topics[0],ABI.getEvent('DuelOpened').topicHash);
+    if(to-from+1>50000){
+      const error=Error('could not coalesce error');
+      error.error={code:-32701,message:'exceed maximum block range: 50000'};
+      throw error;
+    }
+    successfulRanges.push([from,to]);
+    return [{blockNumber:from}];
+  }};
+  const logs=await getLogsWithRangeFallback(provider,{
+    address:CONTRACT,fromBlock:1000,toBlock:101000,topics:['0x'+'11'.repeat(32)]
+  });
+  successfulRanges.sort((a,b)=>a[0]-b[0]);
+  assert.equal(successfulRanges[0][0],1000);
+  for(let i=1;i<successfulRanges.length;i++)
+    assert.equal(successfulRanges[i][0],successfulRanges[i-1][1]+1);
+  assert.equal(successfulRanges.at(-1)[1],101000);
+  assert.ok(successfulRanges.every(([from,to])=>to-from+1<=50000));
+  assert.deepEqual(logs.map(log=>log.blockNumber),
+    successfulRanges.map(([from])=>from));
+  assert.ok(requests.length<=256);
+});
+
+test('does not split unrelated RPC errors',async()=>{
+  let calls=0;
+  const provider={getLogs:async()=>{
+    calls++;
+    throw Error('rate limited');
+  }};
+  await assert.rejects(getLogsWithRangeFallback(provider,
+    {fromBlock:1,toBlock:100}),/rate limited/);
+  assert.equal(calls,1);
+});
+
+test('fails closed when the bounded range-split request budget is exhausted',async()=>{
+  let calls=0;
+  const provider={getLogs:async()=>{
+    calls++;
+    const error=Error('could not coalesce error');
+    error.error={code:-32701,message:'exceed maximum block range: 50000'};
+    throw error;
+  }};
+  await assert.rejects(getLogsWithRangeFallback(provider,
+    {fromBlock:1,toBlock:100},{remaining:2}),/log range request budget exhausted/);
+  assert.equal(calls,2);
 });

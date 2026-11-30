@@ -21,6 +21,43 @@ const equal=(a,b)=>getAddress(a)===getAddress(b);
 const ensure=(condition,message)=>{
   if(!condition)throw Error('FIRST_DUEL_READONLY_INVALID '+message);
 };
+const MAX_LOG_RANGE_REQUESTS=256;
+const isMaximumLogRangeError=error=>{
+  const code=Number(error?.error?.code??error?.code??error?.info?.error?.code);
+  const messages=[error?.message,error?.error?.message,error?.info?.error?.message]
+    .filter(value=>typeof value==='string').join(' ').toLowerCase();
+  return code===-32701&&messages.includes('maximum block range');
+};
+
+/**
+ * Some Sepolia public RPCs reject eth_getLogs ranges above 50,000 blocks.
+ * Split only this explicit provider limit, retain topic/address filters,
+ * preserve block ordering and enforce a hard request budget. No other
+ * provider error is retried or transformed.
+ */
+export async function getLogsWithRangeFallback(provider,request,
+  budget={remaining:MAX_LOG_RANGE_REQUESTS}){
+  const from=Number(request.fromBlock),to=Number(request.toBlock);
+  ensure(Number.isSafeInteger(from)&&Number.isSafeInteger(to)&&from<=to,
+    'invalid log range');
+  ensure(budget&&Number.isSafeInteger(budget.remaining)&&budget.remaining>0,
+    'log range request budget exhausted');
+  budget.remaining--;
+  try{
+    const logs=await provider.getLogs(request);
+    ensure(Array.isArray(logs),'invalid log response');
+    return logs;
+  }catch(error){
+    if(!isMaximumLogRangeError(error)||from>=to)throw error;
+    const middle=Math.floor((from+to)/2);
+    const left=await getLogsWithRangeFallback(provider,
+      {...request,fromBlock:from,toBlock:middle},budget);
+    const right=await getLogsWithRangeFallback(provider,
+      {...request,fromBlock:middle+1,toBlock:to},budget);
+    return [...left,...right];
+  }
+}
+
 const readAt=async(provider,address,block,name,args=[])=>{
   const encoded=ABI.encodeFunctionData(name,args);
   const raw=await provider.call({to:address,data:encoded,blockTag:block});
@@ -52,7 +89,7 @@ export async function recoverFirstDuelPublic(provider,manifest,expected=FIRST_SE
 
   const topicId=zeroPadValue(toBeHex(1n),32);
   const eventInfo=ABI.getEvent('DuelOpened');
-  const entries=await provider.getLogs({
+  const entries=await getLogsWithRangeFallback(provider,{
     address,
     fromBlock:expected.block,
     toBlock:block.number,
