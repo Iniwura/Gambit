@@ -152,7 +152,7 @@ export function mountArenaV4PrivateRecovery():void{
   const isCurrent=(expectedWallet:Wallet,expectedActor:string,signal:AbortSignal)=>
     open&&!signal.aborted&&wallet===expectedWallet&&actor===expectedActor;
   const close=()=>{
-    open=false;stop();clearSnapshot();actor=null;
+    open=false;stop();actor=null;clearSnapshot();
     if(wallet?.removeListener){
       wallet.removeListener('accountsChanged',onAccountsChanged);
       wallet.removeListener('chainChanged',onChainChanged);
@@ -260,9 +260,10 @@ export function mountArenaV4PrivateRecovery():void{
       matchDetail.textContent='Private recovery completed. No transaction was sent. Refreshing the public match state is required before any later action.';
       clearSnapshot();
     }catch{
-      if(isCurrent(selected,selectedActor,op.signal))
+      if(isCurrent(selected,selectedActor,op.signal)){
         status.textContent='Private recovery did not complete. Check wallet consent, account/network and active-round state. No transaction was sent.';
-      runButton.disabled=false;
+        runButton.disabled=false;
+      }
     }finally{
       inspectButton.disabled=!actor;
     }
