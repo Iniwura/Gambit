@@ -51,7 +51,7 @@ export function mountArenaV4PrivateRecovery():void{
       <header class="gambit-v4-recovery-header">
         <div>
           <p class="gambit-v4-recovery-kicker">ZAMA · ETHEREUM SEPOLIA · RESEARCH ONLY</p>
-          <h2 id="gambit-v4-recovery-title">Recover your own GAMBIT availability</h2>
+          <h2 id="gambit-v4-recovery-title" tabindex="-1">Recover your own GAMBIT availability</h2>
         </div>
         <button type="button" id="gambit-v4-recovery-close" aria-label="Close">CLOSE</button>
       </header>
@@ -153,7 +153,11 @@ export function mountArenaV4PrivateRecovery():void{
     open&&!signal.aborted&&wallet===expectedWallet&&actor===expectedActor;
   const close=()=>{
     open=false;stop();clearSnapshot();actor=null;
-    accountLabel.textContent='No wallet selected.';
+    if(wallet?.removeListener){
+      wallet.removeListener('accountsChanged',onAccountsChanged);
+      wallet.removeListener('chainChanged',onChainChanged);
+    }
+    accountLabel.textContent=wallet?'Wallet selected. Reconnect when reopening.':'No wallet selected.';
     overlay.hidden=true;launch.setAttribute('aria-expanded','false');
     if(focusBefore?.isConnected)focusBefore.focus();
   };
@@ -191,6 +195,8 @@ export function mountArenaV4PrivateRecovery():void{
       if(wallet!==selected||op.signal.aborted)return;
       accountLabel.textContent='Connected · '+actor+' · Ethereum Sepolia';
       inspectButton.disabled=false;clearSnapshot();
+      selected.removeListener?.('accountsChanged',onAccountsChanged);
+      selected.removeListener?.('chainChanged',onChainChanged);
       selected.on?.('accountsChanged',onAccountsChanged);
       selected.on?.('chainChanged',onChainChanged);
       status.textContent='Wallet connected. Enter an active Match ID and check its public state.';
