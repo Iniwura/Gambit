@@ -11,6 +11,7 @@
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {Interface,JsonRpcProvider,getAddress,keccak256,formatEther} from 'ethers';
+import {ARCHIVE_READ_ENDPOINTS} from './readonly-provider-policy.mjs';
 
 export const FIRST_SEAL=Object.freeze({
   chainId:11155111,
@@ -45,7 +46,11 @@ export async function verifyFirstSquadSealReadOnly(provider,manifest,expected=FI
     provider.getTransactionReceipt(expected.transactionHash),
     provider.getCode(address)
   ]);
-  requireTruth(!!tx&&!!receipt&&!!code&&code!=='0x','public transaction, receipt, code');
+  if(!tx)throw Error('FIRST_SQUAD_SEAL_PROVIDER_INCOMPLETE transaction unavailable');
+  if(!receipt)throw Error('FIRST_SQUAD_SEAL_PROVIDER_INCOMPLETE receipt unavailable');
+  if(typeof code!=='string')
+    throw Error('FIRST_SQUAD_SEAL_PROVIDER_INCOMPLETE runtime response unavailable');
+  requireTruth(code!=='0x','no deployed runtime at pinned contract address');
   requireTruth(sameAddress(tx.from,expected.owner),'tx sender');
   requireTruth(sameAddress(tx.to,address),'tx target');
   requireTruth(tx.hash.toLowerCase()===expected.transactionHash.toLowerCase(),'tx hash');
@@ -110,21 +115,72 @@ export async function verifyFirstSquadSealReadOnly(provider,manifest,expected=FI
     withinApprovedCap:true,
     nextSquadId:BigInt(counters[0]).toString(),
     encryptedSquadAccepted:true,
-    duelResolved:false,kmsProofVerified:false,
+    duelResolutionVerifiedByThisCheck:false,kmsProofVerified:false,
     balanceChecked:false,signed:false,transactionSent:false
   });
+}
+
+function sealEvidenceSnapshot(p){
+  return JSON.stringify({
+    chainId:p.chainId,contract:p.contract.toLowerCase(),
+    transactionHash:p.transactionHash.toLowerCase(),blockNumber:p.blockNumber,
+    squadId:p.squadId,owner:p.owner.toLowerCase(),
+    allowedOpponent:p.allowedOpponent.toLowerCase(),active:p.active,claimed:p.claimed,
+    gasUsed:p.gasUsed,effectiveGasPriceWei:p.effectiveGasPriceWei,
+    actualFeeWei:p.actualFeeWei,nextSquadId:p.nextSquadId
+  });
+}
+export async function verifyFirstSquadSealReadOnlyFromProviders(entries,manifest,
+  expected=FIRST_SEAL){
+  if(!Array.isArray(entries)||entries.length<2||
+    new Set(entries.map(x=>x?.id)).size!==entries.length||
+    new Set(entries.map(x=>x?.provider)).size!==entries.length)
+    throw Error('Two distinct independent read-only providers required.');
+  const verified=[],incomplete=[];
+  for(const entry of entries){
+    if(!entry||typeof entry.id!=='string'||!entry.id||!entry.provider)
+      throw Error('Invalid read-only provider entry.');
+    try{
+      const proof=await verifyFirstSquadSealReadOnly(entry.provider,manifest,expected);
+      if(verified.length&&sealEvidenceSnapshot(proof)!==sealEvidenceSnapshot(verified[0].proof))
+        throw Error('FIRST_SQUAD_SEAL_READONLY_INVALID independent provider evidence disagreement');
+      verified.push({id:entry.id,proof});
+      if(verified.length===2)break;
+    }catch(error){
+      const message=error instanceof Error?error.message:String(error);
+      const code=Number(error?.error?.code??error?.code??error?.info?.error?.code);
+      const providerMessage=[error?.message,error?.error?.message,error?.info?.error?.message]
+        .filter(value=>typeof value==='string').join(' ').toLowerCase();
+      const archiveUnavailable=code===4444&&providerMessage.includes('pruned history unavailable');
+      if(message.startsWith('FIRST_SQUAD_SEAL_PROVIDER_INCOMPLETE ')||archiveUnavailable){
+        incomplete.push(entry.id);
+        continue;
+      }
+      throw error;
+    }
+  }
+  if(verified.length!==2)
+    throw Error('Fewer than two independent providers verified the first seal receipt.');
+  return Object.freeze({...verified[0].proof,independentProviderCount:2,
+    independentProviders:Object.freeze(verified.map(x=>x.id)),
+    incompleteProviders:Object.freeze(incomplete),readOnly:true});
 }
 
 async function main(){
   const manifest=JSON.parse(await readFile(
     new URL('../fhe/deployments/sepolia-squad.json',import.meta.url),'utf8'));
-  const url=process.env.GAMBIT_SEPOLIA_RPC_READONLY||
-    'https://ethereum-sepolia-rpc.publicnode.com';
-  const provider=new JsonRpcProvider(url);
+  const preferred=process.env.GAMBIT_SEPOLIA_RPC_READONLY;
+  const endpoints=[...new Set([...(preferred?[preferred]:[]),...ARCHIVE_READ_ENDPOINTS])];
+  const entries=[],seenHosts=new Set();
+  for(const url of endpoints){
+    const host=new URL(url).hostname;
+    if(seenHosts.has(host))continue;
+    seenHosts.add(host);entries.push({id:host,provider:new JsonRpcProvider(url)});
+  }
   try{
-    const result=await verifyFirstSquadSealReadOnly(provider,manifest);
+    const result=await verifyFirstSquadSealReadOnlyFromProviders(entries,manifest);
     console.log('FIRST_SQUAD_SEAL_LIVE_VERIFIED '+JSON.stringify(result));
-  }finally{provider.destroy()}
+  }finally{for(const entry of entries)entry.provider.destroy();}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
   main().catch(error=>{

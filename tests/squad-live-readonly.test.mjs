@@ -39,6 +39,7 @@ test('public Sepolia verifier confirms receipt, full runtime hash and live count
   assert.equal(proof.nextSquadId,'3');
   assert.equal(proof.nextDuelId,'2');
   assert.equal(proof.transactionSent,false);
+  assert.equal(proof.thisCheckProvesEncryptedMatch,false);
   assert.equal(proof.liveHcuMeasured,false);
 });
 test('wrong network is refused before any code inspection',async()=>{

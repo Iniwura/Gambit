@@ -82,7 +82,7 @@ export async function verifySquadLiveReadOnly(provider,manifest){
     actualDeploymentFeeWei:feeWei?.toString()??null,
     actualDeploymentFeeSepoliaETH:feeWei===null?null:formatEther(feeWei),
     nextSquadId:squadCount.toString(),nextDuelId:duelCount.toString(),
-    noEncryptedMatchProven:true,liveHcuMeasured:false,transactionSent:false
+    thisCheckProvesEncryptedMatch:false,liveHcuMeasured:false,transactionSent:false
   };
 }
 

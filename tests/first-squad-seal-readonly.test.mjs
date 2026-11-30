@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Interface,keccak256} from 'ethers';
-import {FIRST_SEAL,verifyFirstSquadSealReadOnly}
+import {FIRST_SEAL,verifyFirstSquadSealReadOnly,verifyFirstSquadSealReadOnlyFromProviders}
   from '../scripts/verify-first-squad-seal-readonly.mjs';
 
 const ABI=new Interface([
@@ -64,6 +64,7 @@ test('offline witness: exact public Sepolia receipt, SquadSealed event, code and
   assert.equal(output.claimed,false);
   assert.equal(output.encryptedSquadAccepted,true);
   assert.equal(output.kmsProofVerified,false);
+  assert.equal(output.duelResolutionVerifiedByThisCheck,false);
   assert.equal(output.transactionSent,false);
   assert.equal(output.balanceChecked,false);
   assert.equal(output.actualFeeWei,'74851940');
@@ -105,4 +106,44 @@ test('offline adversarial witness: invalid chain, selector and stale storage are
     FIRST_SEAL.owner,FIRST_SEAL.challenger,false,false
   ]);
   await assert.rejects(verifyFirstSquadSealReadOnly(z.provider,z.manifest));
+});
+
+test('two-provider seal verification skips an incomplete archive and requires matching receipt evidence',async()=>{
+  const incomplete=mock(),first=mock(),second=mock();
+  incomplete.provider.getTransactionReceipt=async()=>null;
+  const proof=await verifyFirstSquadSealReadOnlyFromProviders([
+    {id:'publicnode',provider:incomplete.provider},
+    {id:'ethpandaops',provider:first.provider},
+    {id:'tenderly',provider:second.provider}
+  ],first.manifest);
+  assert.equal(proof.independentProviderCount,2);
+  assert.deepEqual(proof.independentProviders,['ethpandaops','tenderly']);
+  assert.deepEqual(proof.incompleteProviders,['publicnode']);
+  assert.equal(proof.duelResolutionVerifiedByThisCheck,false);
+});
+test('two-provider seal verification rejects state disagreement and duplicate providers',async()=>{
+  const first=mock(),second=mock();
+  second.provider.call=async({data,to})=>{
+    assert.equal(to,CONTRACT);
+    const parsed=ABI.parseTransaction({data});
+    if(parsed.name==='squadStatus')return ABI.encodeFunctionResult('squadStatus',[
+      FIRST_SEAL.owner,FIRST_SEAL.challenger,true,true
+    ]);
+    if(parsed.name==='nextSquadId')return ABI.encodeFunctionResult('nextSquadId',[1n]);
+    throw Error('Unexpected public mock call');
+  };
+  await assert.rejects(verifyFirstSquadSealReadOnlyFromProviders([
+    {id:'a',provider:first.provider},{id:'b',provider:second.provider}
+  ],first.manifest),/evidence disagreement/);
+  await assert.rejects(verifyFirstSquadSealReadOnlyFromProviders([
+    {id:'a',provider:first.provider},{id:'a',provider:second.provider}
+  ],first.manifest),/distinct independent/);
+});
+test('two-provider seal verification fails closed without two independent confirmations',async()=>{
+  const first=mock(),second=mock();
+  first.provider.getTransaction=async()=>null;
+  second.provider.getTransactionReceipt=async()=>null;
+  await assert.rejects(verifyFirstSquadSealReadOnlyFromProviders([
+    {id:'a',provider:first.provider},{id:'b',provider:second.provider}
+  ],first.manifest),/Fewer than two independent providers/);
 });
