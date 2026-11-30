@@ -206,3 +206,20 @@ test('fails closed if fewer than two independent providers verify the receipt',a
     {id:'provider-b',provider:missing.provider}
   ],good.manifest),/fewer than two independent providers/);
 });
+
+test('skips a provider that explicitly reports pruned history and requires two independent confirmations',async()=>{
+  const pruned=fixture(true),first=fixture(true),second=fixture(true);
+  pruned.provider.getLogs=async()=>{
+    const error=Error('could not coalesce error');
+    error.error={code:4444,message:'pruned history unavailable'};
+    throw error;
+  };
+  const result=await recoverFirstDuelPublicFromProviders([
+    {id:'pruned-archive',provider:pruned.provider},
+    {id:'ethpandaops',provider:first.provider},
+    {id:'tenderly',provider:second.provider}
+  ],first.manifest);
+  assert.equal(result.independentProviderCount,2);
+  assert.deepEqual(result.independentProviders,['ethpandaops','tenderly']);
+  assert.deepEqual(result.incompleteProviders,['pruned-archive']);
+});

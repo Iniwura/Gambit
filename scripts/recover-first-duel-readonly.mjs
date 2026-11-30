@@ -189,8 +189,14 @@ export async function recoverFirstDuelPublicFromProviders(providerEntries,manife
       if(verified.length===2)break;
     }catch(error){
       const message=error instanceof Error?error.message:String(error);
-      if(message.startsWith('FIRST_DUEL_READONLY_PROVIDER_INCOMPLETE ')){
-        incomplete.push({id:entry.id,reason:message});
+      const providerCode=Number(error?.error?.code??error?.code??error?.info?.error?.code);
+      const providerMessage=[error?.message,error?.error?.message,error?.info?.error?.message]
+        .filter(value=>typeof value==='string').join(' ').toLowerCase();
+      const archiveUnavailable=providerCode===4444&&
+        providerMessage.includes('pruned history unavailable');
+      if(message.startsWith('FIRST_DUEL_READONLY_PROVIDER_INCOMPLETE ')||archiveUnavailable){
+        incomplete.push({id:entry.id,reason:archiveUnavailable
+          ? 'provider reports pruned historical logs' : message});
         continue;
       }
       throw error;
