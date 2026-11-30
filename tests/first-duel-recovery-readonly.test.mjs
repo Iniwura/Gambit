@@ -134,7 +134,7 @@ test('splits the exact Sepolia maximum-block-range error and preserves contiguou
     return [{blockNumber:from}];
   }};
   const logs=await getLogsWithRangeFallback(provider,{
-    address:CONTRACT,fromBlock:1000,toBlock:101000,topics:['0x'+'11'.repeat(32)]
+    address:CONTRACT,fromBlock:1000,toBlock:101000,topics:[ABI.getEvent('DuelOpened').topicHash]
   });
   successfulRanges.sort((a,b)=>a[0]-b[0]);
   assert.equal(successfulRanges[0][0],1000);
