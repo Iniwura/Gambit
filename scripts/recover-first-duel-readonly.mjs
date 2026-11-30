@@ -159,7 +159,15 @@ export async function recoverFirstDuelPublic(provider,manifest,expected=FIRST_SE
     underApprovedOpenCap:realFee<=200000000n,
     latestBlock:block.number,
     balanceQueried:false,signed:false,transactionSent:false,
-    warning:'The approved one-use opening transaction has been consumed. Do not open again. The 24h challenger submission requires fresh authorization.'
+    warning:duel.finalized
+      ? 'Duel #1 is already submitted, resolved and finalized. Do not open or submit again.'
+      : duel.resolved
+        ? 'Duel #1 is resolved but not finalized. Do not open or resubmit; verify finalization separately.'
+        : duel.submitted
+          ? 'Duel #1 has been submitted. Do not open or resubmit; verify the pending resolution.'
+          : duel.expired
+            ? 'Duel #1 submission window has expired. Do not open or submit again.'
+            : 'The approved one-use opening transaction has been consumed. The 24h challenger submission requires fresh authorization.'
   };
 }
 

@@ -82,6 +82,24 @@ test('read-only canonical recovery confirms a used invite and actual event+recei
   assert.ok(!f.calls.includes('eth_getBalance'));
 });
 
+test('finalized Duel #1 warning does not request fresh submission authorization',async()=>{
+  const f=fixture(true),original=f.provider.call;
+  f.provider.call=async({data,to,blockTag})=>{
+    const method=ABI.parseTransaction({data}).name;
+    if(method==='duelStatus')
+      return ABI.encodeFunctionResult(method,[1n,FIRST_SEAL.challenger,true,true,true,false,0,100000]);
+    return original({data,to,blockTag});
+  };
+  const result=await recoverFirstDuelPublic(f.provider,f.manifest);
+  assert.equal(result.submitted,true);
+  assert.equal(result.resolved,true);
+  assert.equal(result.finalized,true);
+  assert.equal(result.submissionWindowOpen,false);
+  assert.match(result.warning,/already submitted, resolved and finalized/);
+  assert.doesNotMatch(result.warning,/requires fresh authorization/);
+  assert.equal(result.transactionSent,false);
+});
+
 test('not-opened state is reported as evidence, never sends a transaction',async()=>{
   const f=fixture(false);
   const result=await recoverFirstDuelPublic(f.provider,f.manifest);
