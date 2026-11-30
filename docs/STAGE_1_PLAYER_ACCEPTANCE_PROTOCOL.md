@@ -56,6 +56,9 @@ This is a separate acceptance gate from two-wallet match gameplay. The owner mus
 6. Repeat negative cases with wallet decline, account/network change, closing the panel, cancellation and timeout. Each must fail closed, clear private state, and issue zero transactions. Reload requires a fresh explicit permit ceremony because storage is ephemeral.
 7. Record only non-sensitive acceptance metadata: anonymized tester label, browser/wallet family and version, timestamp, pass/fail, elapsed time, and whether the expected state was rendered (not the private value). If the wallet's typed-data screen is ambiguous, stop and obtain security review before signing.
 
+**Volatility and active-window rule:** Private recovery is accepted only while the match is in `WAITING_FOR_BOTH` or `WAITING_FOR_OPPONENT`, and before the selected participant has sealed their own order. If only the opponent has sealed, the unsealed participant may still recover; after the participant's own seal or transition to resolution/expiry, recovery fails closed. The SDK permit/storage and returned availability value are volatile: reload, panel close, account/network change, cancellation or a submitted transaction clears private state. Repeat recovery when availability becomes unknown before a later seal. This may require another explicit EIP-712 signature; it is not a transaction and never replaces separate transaction approval.
+
+
 **Permit scope warning:** Zama's V1 user-decryption permit is contract-scoped for one day. It is not cryptographically limited to a single ciphertext. GAMBIT limits its own request to one participant-owned handle, but the permit itself authorizes ACL-entitled values in that contract. This limitation must remain explicit in UX and documentation.
 
 ## D2. Real two-wallet Arena acceptance (separate transaction approvals)

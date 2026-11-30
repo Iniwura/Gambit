@@ -734,3 +734,17 @@ The user authorized exactly two `SEAL_ROUND` transactions for Match `1`, Round `
 
 **Next gate:** owner-controlled D1/D2, live HCU/latency measurement, five-person novice acceptance, ten additional independent human matches, network/storage privacy review, independent adversarial review, and recoverable/licensed R36 source assets. Keep signing disabled by default and preserve the deployed Arena V4 source fingerprint.
 
+
+
+## 2026-11-30 — Arena V4 private-recovery active-window hardening
+
+**Engineering commit:** [`87238af`](https://github.com/Iniwura/Gambit/commit/87238afbfebe04ef906c4815251eaec38c675b46), on `build/verified-first-slice`.
+
+- Hardened `recoverArenaV4OwnSpent`: it now requires the current match state to accept orders and rejects recovery after the selected participant has sealed their own order. A participant may still recover when only the opponent has sealed. Resolution, expiry and terminal states fail closed.
+- Added adversarial coverage for both participant seats, own-side sealing, the both-sealed resolution state, opponent-only sealing, provider disagreement and state changes during decryption.
+- [Rules push run 46439399495](https://github.com/Iniwura/Gambit/actions/runs/46439399495) passed **400/400** deterministic tests. On [quality run 46439414481](https://github.com/Iniwura/Gambit/actions/runs/46439414481), deterministic tests (400/400), FHEVM mocks (44/44) and Phaser typecheck/production build passed; the browser desktop/mobile job was still running at the time of this entry.
+- [Architecture contracts 46439414167](https://github.com/Iniwura/Gambit/actions/runs/46439414167), [read-only deployment preflight 46439414457](https://github.com/Iniwura/Gambit/actions/runs/46439414457) and [GitHub Pages preview 46439399632](https://github.com/Iniwura/Gambit/actions/runs/46439399632) passed. The free preview remains available at `https://iniwura.github.io/Gambit/`; Vercel's free daily deployment quota remains exhausted.
+- The actual SDK 3.8.0 unsigned permit probe passed with one contract/one-day scope and zero signatures, transactions or private decryptions. It does not establish D1 owner acceptance.
+- No owner wallet signature, private decryption, new Arena match, gameplay transaction or deployment was performed. Match #1 remains terminal. Live Sepolia HCU/depth, novice testing, repeat-match balance, visual approval, independent security review and R36 asset provenance remain open.
+
+**Next mandatory gate:** perform D1 with owner-controlled wallets on a fresh active match, then D2 with two distinct Sepolia wallets and individually approved actions. Keep signing disabled by default and never replay an ambiguous transaction.
