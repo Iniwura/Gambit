@@ -1,6 +1,6 @@
 /* TRAINING five-round functional greybox, not final game art. */
 #gambit-training-open{
-  position:fixed;top:9px;right:690px;z-index:10007;
+  position:fixed;top:9px;right:732px;z-index:10007;
   min-height:38px;padding:8px 12px;border-radius:9px;
   border:1px solid #799baa;background:#173244;color:#edf8ff;
   font:800 12px/1.2 Inter,system-ui,sans-serif;
@@ -51,9 +51,8 @@
   display:block;margin-top:15px;padding-top:12px;
   color:#a8c5da;border-top:1px solid #426783;font:500 10px/1.5 Inter,system-ui,sans-serif
 }
-/* Three other desktop launchers already share the 701–950px header.
-   Move Academy to a second row rather than clipping it off-screen. */
-@media(min-width:701px) and (max-width:950px){
+/* Compact tablet/small-desktop header: Academy moves to a second row. */
+@media(min-width:701px) and (max-width:1100px){
   #gambit-training-open{top:55px;right:12px;max-width:250px}
 }
 @media(max-width:700px){

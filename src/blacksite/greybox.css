@@ -1,6 +1,6 @@
 /* GAMBIT BLACKSITE — temporary functional greybox. Final art is frozen. */
 #gambit-blacksite-open{
-  position:fixed;top:9px;right:225px;z-index:10009;
+  position:fixed;top:9px;right:255px;z-index:10009;
   min-height:37px;padding:8px 12px;border-radius:9px;
   border:1px solid #7a94b5;background:#15243a;color:#edf7ff;
   font:750 12px/1.3 Inter,system-ui,sans-serif;cursor:pointer;

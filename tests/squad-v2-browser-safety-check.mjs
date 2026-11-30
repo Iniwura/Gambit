@@ -19,6 +19,38 @@ try{
   noWallet.on('pageerror',error=>errs.push(error.message));
   await noWallet.goto(configured,{waitUntil:'networkidle',timeout:35000});
   await noWallet.locator('#gambit-squad-launch').waitFor({state:'visible',timeout:25000});
+  // Header layout is part of acceptance: independent launchers must never
+  // overlap or leave the viewport on desktop, tablet or compact desktop.
+  async function assertHeaderLayout(viewport){
+    const page=await browser.newPage({viewport});
+    try{
+      await page.goto(configured,{waitUntil:'networkidle',timeout:35000});
+      await page.locator('#gambit-squad-launch').waitFor({state:'visible',timeout:25000});
+      const ids=['#gambit-training-open','#gambit-profile-open','#gambit-blacksite-open',
+        '#gambit-squad-launch','#gambit-arena-hotseat-open'];
+      const boxes=[];
+      for(const id of ids){
+        const el=page.locator(id);
+        assert.equal(await el.isVisible(),true,id+' must remain visible at '+viewport.width+'px');
+        const box=await el.boundingBox();
+        assert.ok(box,id+' must have a measurable layout box');
+        assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=viewport.width+0.5,
+          id+' must remain inside the viewport at '+viewport.width+'px: '+JSON.stringify(box));
+        boxes.push({id,...box});
+      }
+      for(let i=0;i<boxes.length;i++)for(let k=i+1;k<boxes.length;k++){
+        const a=boxes[i],b=boxes[k];
+        const overlap=a.x<b.x+b.width&&a.x+a.width>b.x&&
+          a.y<b.y+b.height&&a.y+a.height>b.y;
+        assert.equal(overlap,false,
+          'header controls overlap at '+viewport.width+'px: '+a.id+' / '+b.id);
+      }
+      console.log('GAMBIT_HEADER_LAYOUT '+JSON.stringify({width:viewport.width,controls:boxes.length,overlap:false}));
+    }finally{await page.close();}
+  }
+  for(const width of [1440,1280,1100,820,710])
+    await assertHeaderLayout({width,height:820});
+
   assert.equal(await noWallet.locator('#gambit-chain-launch').count(),0,
     'never mount obsolete one-fighter wallet UI alongside configured 3v3 squad UI');
   assert.equal(await noWallet.locator('#gambit-squad-dialog').isVisible(),false,
@@ -145,6 +177,10 @@ try{
   const mobileErrors=[];wrongNetwork.on('pageerror',e=>mobileErrors.push(e.message));
   await wrongNetwork.goto(configured,{waitUntil:'networkidle',timeout:35000});
   await wrongNetwork.locator('#gambit-squad-mobile-launch').waitFor({state:'visible',timeout:25000});
+  for(const id of ['#gambit-blacksite-mobile-open','#gambit-profile-mobile-open',
+    '#gambit-training-mobile-open','#gambit-arena-hotseat-mobile-open'])
+    assert.equal(await wrongNetwork.locator(id).isVisible(),true,id+' must be in the mobile command deck');
+
   assert.equal(await wrongNetwork.locator('#gambit-squad-launch').isVisible(),false,
     'mobile game view must never be covered by a fixed wallet lab button');
   await wrongNetwork.locator('#gambit-squad-mobile-launch').click();
