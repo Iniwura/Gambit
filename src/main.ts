@@ -10,7 +10,6 @@ import {mountArenaHotseatLab} from './arena/hotseat-ui';
 import {mountResearchDebriefs} from './architecture/research-debrief-ui';
 import {mountConfidentialControls} from './architecture/confidential-controls';
 import {mountNeutralPractice} from './blacksite/neutral-practice-ui';
-import {mountArenaV4PrivateRecovery} from './arena/v4-private-recovery-ui';
 import {buildPracticeDebrief} from './tactical-report.mjs';
 import {renderReactorDeck} from './visual/arena';
 import {makeFighter} from './visual/characters';
@@ -818,8 +817,6 @@ mountTrainingCoach();
 // Real two-person SAME DEVICE local simulator; entirely separate from signed v2.
 // No browser navigation to incomplete encrypted competitive Arena is enabled.
 mountArenaHotseatLab();
-// Owner-operated, read-only Arena V4 private recovery acceptance; no transaction UI.
-mountArenaV4PrivateRecovery();
 mountResearchDebriefs();
 mountNeutralPractice();
 mountConfidentialControls();
