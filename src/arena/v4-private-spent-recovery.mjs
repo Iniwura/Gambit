@@ -38,6 +38,13 @@ async function snapshot(providers,manifest,matchId,actor,expectedRound,signal){
   abort(signal);
   check(views.every(v=>v.challenger===actor||v.defender===actor),'not a participant');
   check(views.every(v=>v.currentRound===expectedRound),'round changed');
+  check(views.every(v=>['WAITING_FOR_BOTH','WAITING_FOR_OPPONENT'].includes(v.status)),
+    'match is not accepting orders');
+  check(views.every(v=>{
+    const side=v.challenger===actor?'challenger':'defender';
+    const current=v.rounds.at(-1);
+    return current&&!current.finalized&&!current[side+'Sealed'];
+  }),'participant already sealed');
   check(stable(views[0])===stable(views[1]),'public state disagreement');
   // Require both endpoints to recognize the newer anchor and corroborate
   // each endpoint's own latest handle. Lag or a fork fails closed.

@@ -11,7 +11,9 @@ const ABI=new Interface([...ARENA_V4_READ_ONLY_ABI,'function ownSpentHandle(uint
 const MANIFEST=Object.freeze({version:4,contract:'ArenaV4ConfidentialActivationResearch',chainId:11155111,address:CONTRACT,runtimeHash:keccak256(CODE)});
 function fixture(){
   const f={actor:A,chain:'0xaa36a7',rpcChain:11155111n,height:100,code:CODE,
-    handleA:H,handleB:RIVAL,otherHandle:null,reorg:false,sealed:false,otherSealed:null,
+    handleA:H,handleB:RIVAL,otherHandle:null,reorg:false,
+    challengerSealed:false,defenderSealed:false,
+    otherChallengerSealed:null,otherDefenderSealed:null,
     lag:false,requests:[],decrypts:[],walletCalls:[]};
   const wallet={async request({method}){
     f.walletCalls.push(method);
@@ -30,7 +32,9 @@ function fixture(){
       assert.equal(p.args[0],7n);
       if(p.name==='matchStatus')return ABI.encodeFunctionResult(p.name,[A,B,1,false,false,0,0]);
       if(p.name==='roundStatus')return ABI.encodeFunctionResult(p.name,[100000,186400,
-        side===1&&f.otherSealed!==null?f.otherSealed:f.sealed,false,false,false,0]);
+        side===1&&f.otherChallengerSealed!==null?f.otherChallengerSealed:f.challengerSealed,
+        side===1&&f.otherDefenderSealed!==null?f.otherDefenderSealed:f.defenderSealed,
+        false,false,0]);
       if(p.name==='ownSpentHandle'){
         f.requests.push({side,from:tx.from});
         assert.ok(tx.from===A||tx.from===B);
@@ -63,6 +67,24 @@ test('strict false boolean is not treated as unknown or truthy',async()=>{
     assert.equal(await recoverArenaV4OwnSpent(args),false);
   }
 });
+test('private recovery is refused after this participant seals or the round enters resolution',async()=>{
+  const cases=[
+    {actor:A,change:f=>{f.challengerSealed=true;}},
+    {actor:B,change:f=>{f.defenderSealed=true;}},
+    {actor:A,change:f=>{f.challengerSealed=true;f.defenderSealed=true;}}
+  ];
+  for(const scenario of cases){
+    const {f,args}=fixture();f.actor=scenario.actor;args.expectedActor=scenario.actor;scenario.change(f);
+    await assert.rejects(recoverArenaV4OwnSpent(args));
+    assert.equal(f.requests.length,0);assert.equal(f.decrypts.length,0);
+  }
+});
+test('a participant can recover while only the opponent has sealed',async()=>{
+  const {f,args}=fixture();f.defenderSealed=true;
+  assert.equal(await recoverArenaV4OwnSpent(args),true);
+  assert.equal(f.decrypts.length,1);
+});
+
 test('outsider, incorrect account, wrong network, round or runtime refuse before handle or decrypt',async()=>{
   for(const change of [
     ({f,args})=>{f.actor=C;args.expectedActor=C;},
@@ -75,7 +97,7 @@ test('outsider, incorrect account, wrong network, round or runtime refuse before
 });
 test('provider disagreement, lag and missing handle prevent private decryption',async()=>{
   for(const change of [
-    ({f})=>{f.otherHandle=RIVAL;},({f})=>{f.otherSealed=true;},({f})=>{f.lag=true;},
+    ({f})=>{f.otherHandle=RIVAL;},({f})=>{f.otherChallengerSealed=true;},({f})=>{f.lag=true;},
     ({f})=>{f.handleA='0x'+'0'.repeat(64);},({args})=>{args.providers=[args.providers[0],args.providers[0]];}
   ]){
     const c=fixture();change(c);await assert.rejects(recoverArenaV4OwnSpent(c.args));
@@ -98,7 +120,7 @@ test('authorization refusal sanitizes SDK error; abort cannot release private re
   await assert.rejects(recoverArenaV4OwnSpent(args),/aborted/);
 });
 test('account, chain, canonical anchor, match or handle change after decryption fails closed',async()=>{
-  for(const change of [f=>{f.actor=B;},f=>{f.chain='0x1';},f=>{f.reorg=true;},f=>{f.sealed=true;},f=>{f.handleA=NEXT;},f=>{f.lag=true;}]){
+  for(const change of [f=>{f.actor=B;},f=>{f.chain='0x1';},f=>{f.reorg=true;},f=>{f.challengerSealed=true;},f=>{f.handleA=NEXT;},f=>{f.lag=true;}]){
     const {f,args}=fixture();args.decryptOwn=async()=>{change(f);return {[H]:1n};};
     await assert.rejects(recoverArenaV4OwnSpent(args));
   }
