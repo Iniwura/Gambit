@@ -35,7 +35,7 @@ export function arenaV4PermitConsentText(review){
   'The app will not store the decrypted flag or permit in browser persistence.',
   '',
   'Only continue if your wallet shows the same account, Sepolia network, verifier and authorized contract. Reject any unexpected transaction or broader scope.'
- ].join('\\n');
+ ].join('\n');
 }
 
 export async function authorizeReviewedArenaV4Permit({wallet,review,expectedActor,expectedContract,signal,isCurrent,confirmReview}){

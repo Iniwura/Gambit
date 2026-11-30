@@ -5,7 +5,7 @@ Status: READY FOR HUMAN TESTING AFTER LOCAL PREFLIGHT; NOT ACCEPTED.
 ## A. Preconditions and evidence
 
 - Use the engineering branch, pinned commit from the final clean CI run. Preserve all existing local changes; do not reset the working copy or redeploy contracts.
-- Run production typecheck/build and existing deterministic/browser checks. The signed mode is opt-in for controlled testing only; use a separately started local Vite instance with VITE_GAMBIT_CONFIDENTIAL_WRITES=true. The default release remains unsigned.
+- Run production typecheck/build and existing deterministic/browser checks. Private permit recovery is a separate opt-in via `VITE_GAMBIT_PRIVATE_RECOVERY=true`; it does not require enabling transaction writes. On-chain transaction testing separately requires `VITE_GAMBIT_CONFIDENTIAL_WRITES=true` and a fresh explicit action approval. The default release remains unsigned.
 - Never ask for a private key, mnemonic, decrypted opponent tactic or proof bytes. No financial rewards or ranking. Record actual observations, including failed or incomplete sessions.
 - The recorded CLI live matches, synthetic Chromium wallet fixture, and live read-only browser checks are distinct evidence. None establishes actual human fun or a real browser extension's signing UX.
 
@@ -43,3 +43,28 @@ Only after automated preflight passes. User must personally control real testnet
 ## F. Acceptance decision
 
 Stage 1 cannot be marked complete solely because the code builds or the recorded live contracts are functional. Remaining actual human evidence, full signed browser gameplay, own-spent recovery, player experience/balance, and final integrated regression must be reconciled against the authoritative master scope. No final art or demo promotion until this decision. An unsuccessful player session is valuable evidence, not a reason to hide the result.
+
+## D1. Arena V4 owner-controlled private recovery ceremony (no transaction)
+
+This is a separate acceptance gate from two-wallet match gameplay. The owner must operate the browser and wallet directly. The application never asks for a seed phrase, private key, or raw proof.
+
+1. Start the reviewed engineering build with `VITE_GAMBIT_PRIVATE_RECOVERY=true` and leave `VITE_GAMBIT_CONFIDENTIAL_WRITES` unset/false. Confirm the app identifies Ethereum Sepolia (11155111).
+2. Select an owner-controlled test wallet that is a participant in an existing, approved Arena V4 match. Read the match through both configured RPC providers; verify the pinned Arena V4 address/runtime, match ID, participant seat and current round. Do not reuse a completed match for live gameplay.
+3. Choose the Arena seal action and select **Recover my GAMBIT availability**. Before the wallet opens, inspect the app consent summary: exact wallet account, Sepolia chain, EIP-712 primary type, Zama decryption verifier, Arena V4 authorized contract, one-day validity window and the explicit statement that the permit is contract-scoped (not single-handle scoped). The application must request only this participant's own spent-state handle.
+4. The wallet must show an EIP-712 typed-data signature request only (`eth_signTypedData_v4`), not a transaction. Verify signer, chain, verifier and contract scope against the app summary. Reject if anything differs. No gas or token transfer is involved.
+5. If approved, verify the SDK registers the permit in ephemeral memory and decrypts exactly one own-spent handle. The UI may show only whether this participant's activation is available/spent. Do not record or expose the boolean, handle, signature, public key, or decrypted plaintext in public history, logs, telemetry or localStorage.
+6. Repeat negative cases with wallet decline, account/network change, closing the panel, cancellation and timeout. Each must fail closed, clear private state, and issue zero transactions. Reload requires a fresh explicit permit ceremony because storage is ephemeral.
+7. Record only non-sensitive acceptance metadata: anonymized tester label, browser/wallet family and version, timestamp, pass/fail, elapsed time, and whether the expected state was rendered (not the private value). If the wallet's typed-data screen is ambiguous, stop and obtain security review before signing.
+
+**Permit scope warning:** Zama's V1 user-decryption permit is contract-scoped for one day. It is not cryptographically limited to a single ciphertext. GAMBIT limits its own request to one participant-owned handle, but the permit itself authorizes ACL-entitled values in that contract. This limitation must remain explicit in UX and documentation.
+
+## D2. Real two-wallet Arena acceptance (separate transaction approvals)
+
+1. Use two distinct owner-controlled test accounts in separate browser profiles/devices. Never import or paste either account's secret into GAMBIT. Both must be on Sepolia and have sufficient test ETH for their own explicitly reviewed fees.
+2. Challenger creates one new Arena V4 match and invites the defender's public address. The challenger reviews and approves that exact transaction once. Reconcile the receipt through both providers before sharing the match ID.
+3. Defender independently selects their own wallet, verifies the invitation/match ID and reads the same canonical state. Each player prepares and seals only their own order. Each wallet reviews its own exact calldata and fee; no automatic retries or signing on behalf of the other player.
+4. Complete all five rounds. For every action, record the transaction hash, canonical receipt block, two-provider agreement and observed encryption, wallet-prompt, confirmation and KMS-finalization latency. Do not infer FHE HCU from EVM gas.
+5. Verify final aggregate score, match completion and participant addresses from canonical receipts/events and contract state. Confirm neither browser journal nor public history contains plaintext tactics, opponent handles or proof material.
+6. If any transaction result is ambiguous, stop new writes and reconcile the reserved nonce/receipt first. Do not replay a create, seal, resolve or finalize action.
+
+A successful permit ceremony does not authorize transaction writes. Each create/seal/resolve/finalize action requires a separate, current user approval.

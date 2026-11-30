@@ -53,7 +53,7 @@ test('abort before confirmation blocks all wallet calls',async()=>{
 });
 
 test('permit consent summary states exact signer, chain, verifier, contract-wide scope and expiry',()=>{
- const {args}=fixture();const text=arenaV4PermitConsentText(args.review);
+ const {args}=fixture();const text=arenaV4PermitConsentText(args.review);assert.ok(text.includes('\n'));
  for(const part of ['Ethereum Sepolia (chain 11155111)',args.review.actor,args.review.verifier,
   args.review.contract,'NOT single-handle scoped','one encrypted GAMBIT spent-state handle',
   'one day','EIP-712 signature only','no gas','no on-chain transaction'])
