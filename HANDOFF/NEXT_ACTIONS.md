@@ -1,5 +1,18 @@
 # Next actions — ordered execution plan
 
+## Latest checkpoint — 30 November 2026 (supersedes the historical snapshot below)
+
+- Exact tested branch HEAD: `555c5c6b09eb37d42e50ad8d0572a68f6371afa6`.
+- Full quality run [46445903654](https://github.com/Iniwura/Gambit/actions/runs/46445903654) completed **4/4 jobs successfully**: FHEVM compile/mock checks, Phaser typecheck/build, deterministic rules, and desktop/mobile Chromium acceptance.
+- Browser evidence: [gambit-browser-evidence](https://github.com/Iniwura/Gambit/actions/runs/46445903654/artifacts/15392221953); static build: [gambit-static-game-preview](https://github.com/Iniwura/Gambit/actions/runs/46445903654/artifacts/15391832520).
+- The browser run used synthetic wallet fixtures for review-before-dispatch and made zero real transactions. It verifies default private activation fail-closed behavior and V4 preparation/account-change handling; it does not complete owner-controlled D1 or D2.
+- Draft PR #5 remains open and unmerged. No deployment, signature or chain write was performed by this continuation.
+- The documented Arena V4 Match #1 is terminal. Do not reuse it. A fresh match is required for D1, and D2 needs two distinct owner-controlled Sepolia accounts.
+- Next: create one fresh match with an explicitly reviewed transaction; before either player seals, each owner completes the contract-scoped one-day D1 permit ceremony; then complete the five-round match with separate approval for every transaction.
+- Full evidence and safety details: [ACCEPTANCE_CHECKPOINT_2026-11-30.md](ACCEPTANCE_CHECKPOINT_2026-11-30.md).
+
+## Historical checkpoint (superseded; retained for audit trail)
+
 ## Current checkpoint — 30 November 2026
 
 - Latest tested code candidate: [`305100d`](https://github.com/Iniwura/Gambit/commit/305100d6bb55f96bd32e16bc00eea44d0dd8cee2), branch `build/verified-first-slice`, draft PR #5. The PR remains open/draft; it has 340 changed files, no submitted reviews or review threads, and the GitHub comparison reports 813 commits ahead of `main`. Do not merge merely because CI is green.
