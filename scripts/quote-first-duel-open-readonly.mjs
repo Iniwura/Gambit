@@ -34,10 +34,29 @@ export async function quoteFirstDuelOpen(provider,manifest,expected=FIRST_SEAL){
     view('nextDuelId')
   ]);
   if(getAddress(status.owner)!==getAddress(expected.owner)||
-    getAddress(status.allowedOpponent)!==getAddress(expected.challenger)||
-    !status.active||status.claimed||
-    BigInt(used[0])!==0n)
-    throw Error('Squad #1 is not an active unused invitation to the expected challenger');
+    getAddress(status.allowedOpponent)!==getAddress(expected.challenger))
+    throw Error('Squad owner or invited challenger differs from the approved record.');
+  const existingDuel=BigInt(used[0]),currentDuel=BigInt(latestDuel[0]);
+  if(existingDuel>currentDuel||status.claimed!==(existingDuel>0n))
+    throw Error('Squad claim flag and duel mapping disagree.');
+  if(existingDuel>0n)return Object.freeze({
+    scope:'PUBLIC READ-ONLY historical invitation inspection; NO SIGNER / NO TRANSACTION',
+    state:'ALREADY_CONSUMED',chainId:11155111,contract:address,
+    squadId:expected.squadId.toString(),challenger:getAddress(expected.challenger),
+    owner:getAddress(expected.owner),active:status.active,claimed:status.claimed,
+    duelId:existingDuel.toString(),nextDuelId:currentDuel.toString(),
+    quoteGenerated:false,balanceChecked:false,transactionSigned:false,transactionSent:false,
+    warning:'The one-use invitation has already been consumed. No new openDuel quote was generated. Do not open or replay it.'
+  });
+  if(!status.active)return Object.freeze({
+    scope:'PUBLIC READ-ONLY historical invitation inspection; NO SIGNER / NO TRANSACTION',
+    state:'NOT_ACTIVE',chainId:11155111,contract:address,
+    squadId:expected.squadId.toString(),challenger:getAddress(expected.challenger),
+    owner:getAddress(expected.owner),active:false,claimed:false,duelId:'0',
+    nextDuelId:currentDuel.toString(),quoteGenerated:false,balanceChecked:false,
+    transactionSigned:false,transactionSent:false,
+    warning:'The invitation is not active. No transaction quote was generated.'
+  });
 
   const tx={
     from:getAddress(expected.challenger),to:address,
@@ -57,11 +76,14 @@ export async function quoteFirstDuelOpen(provider,manifest,expected=FIRST_SEAL){
     view('duelForSquad',[expected.squadId]),
     view('nextDuelId')
   ]);
-  if(!stillOpen.active||stillOpen.claimed||BigInt(stillUnused[0])!==0n||
+  if(getAddress(stillOpen.owner)!==getAddress(expected.owner)||
+    getAddress(stillOpen.allowedOpponent)!==getAddress(expected.challenger)||
+    !stillOpen.active||stillOpen.claimed||BigInt(stillUnused[0])!==0n||
     BigInt(nextDuel[0])!==BigInt(latestDuel[0]))
     throw Error('One-use invitation changed during the gas quotation');
   return Object.freeze({
     scope:'PUBLIC READ-ONLY openDuel(1) GAS QUOTE; NO SIGNER, NO BALANCES, NO TRANSACTION',
+    state:'QUOTE_READY',quoteGenerated:true,
     chainId:11155111,contract:address,
     squadId:expected.squadId.toString(),
     challenger:getAddress(expected.challenger),

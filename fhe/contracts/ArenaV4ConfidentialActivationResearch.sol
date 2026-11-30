@@ -6,15 +6,16 @@ import {ZamaEthereumConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 
 /**
  * @title ArenaV4ConfidentialActivationResearch
- * @notice UNDEPLOYED experimental alternative to the pinned v3 contract.
- * Selector 0..2 requests GAMBIT on a visual sector; 3..255 requests no use.
+ * @notice RESEARCH-ONLY Sepolia deployment, not a production-approved contract.
+ * This V4 alternative has a separately recorded controlled five-round live
+ * validation. Selector 0..2 requests GAMBIT on a visual sector; 3..255 requests no use.
  * All eleven inputs are imported on every seal. Encrypted spent state and
  * encrypted selection enforce at most one effective use per side.
  * A repeat request is silently ineffective, never a public rejection.
  * Only aggregate score is publicly decryptable. Scores can leak inferences;
  * fixed source-level control flow is not a complete side-channel audit.
  * Participants may recover only their own encrypted spent state via user decryption.
- * No deployment or production approval.
+ * No mainnet deployment or production approval.
  */
 contract ArenaV4ConfidentialActivationResearch is ZamaEthereumConfig {
     uint8 public constant MAX_ROUNDS = 5;

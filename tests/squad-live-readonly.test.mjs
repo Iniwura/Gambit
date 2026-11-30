@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {Interface,keccak256} from 'ethers';
-import {verifySquadLiveReadOnly} from '../scripts/verify-squad-readonly.mjs';
+import {verifySquadLiveReadOnly,verifySquadLiveReadOnlyFromProviders} from '../scripts/verify-squad-readonly.mjs';
 
 const ABI=new Interface([
   'function nextSquadId() view returns (uint256)',
@@ -71,4 +71,36 @@ test('no fake contract creation or incorrect chain manifest accepted',async()=>{
     getTransaction:async()=>({hash:txHash,to:address,from})
   }),manifest),/not a successful contract creation/);
   await assert.rejects(verifySquadLiveReadOnly(provider(),{...manifest,chainId:1}),/Unexpected SquadGambit/);
+});
+
+test('independent deployment verifier skips an incomplete archive and requires two agreeing providers',async()=>{
+  const incomplete=provider({getTransactionReceipt:async()=>null});
+  const first=provider(),second=provider();
+  const proof=await verifySquadLiveReadOnlyFromProviders([
+    {id:'publicnode',provider:incomplete},
+    {id:'ethpandaops',provider:first},
+    {id:'tenderly',provider:second}
+  ],manifest);
+  assert.equal(proof.independentProviderCount,2);
+  assert.deepEqual(proof.independentProviders,['ethpandaops','tenderly']);
+  assert.deepEqual(proof.incompleteProviders,['publicnode']);
+  assert.equal(proof.transactionSent,false);
+});
+test('independent deployment verifier rejects conflicting counters and duplicate providers',async()=>{
+  const first=provider(),second=provider({call:async({data})=>{
+    const {name}=ABI.parseTransaction({data});
+    return ABI.encodeFunctionResult(name,[name==='nextSquadId'?4n:2n]);
+  }});
+  await assert.rejects(verifySquadLiveReadOnlyFromProviders([
+    {id:'a',provider:first},{id:'b',provider:second}
+  ],manifest),/evidence disagreement/);
+  await assert.rejects(verifySquadLiveReadOnlyFromProviders([
+    {id:'a',provider:first},{id:'a',provider:second}
+  ],manifest),/distinct independent/);
+});
+test('independent deployment verifier fails closed without two canonical providers',async()=>{
+  await assert.rejects(verifySquadLiveReadOnlyFromProviders([
+    {id:'a',provider:provider({getTransaction:async()=>null})},
+    {id:'b',provider:provider({getTransactionReceipt:async()=>null})}
+  ],manifest),/Fewer than two independent providers/);
 });

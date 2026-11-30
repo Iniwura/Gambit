@@ -23,5 +23,7 @@
   ],
   "historicalRuntimeVerified": true,
   "currentRuntimeVerified": true,
-  "status": "DEPLOYMENT_ONLY_LIVE_GAMEPLAY_UNVERIFIED"
+  "status": "RESEARCH_DEPLOYMENT_AND_MATCH_1_VERIFIED_NOT_PRODUCTION_APPROVED",
+  "liveValidationEvidence": "sepolia-arena-v4-live-validation.json",
+  "productionApproved": false
 }

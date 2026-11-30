@@ -6,6 +6,7 @@
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {JsonRpcProvider, Interface, formatEther, getAddress, keccak256} from 'ethers';
+import {ARCHIVE_READ_ENDPOINTS} from './readonly-provider-policy.mjs';
 
 const ABI=new Interface([
   'function nextSquadId() view returns (uint256)',
@@ -36,8 +37,14 @@ export async function verifySquadLiveReadOnly(provider,manifest){
     provider.getTransactionReceipt(manifest.txHash),
     provider.getCode(address)
   ]);
-  if(!transaction||!receipt||code==='0x'||!code)
-    throw Error('Sepolia transaction, receipt, or runtime bytecode is unavailable.');
+  if(!transaction)
+    throw Error('SQUAD_LIVE_PROVIDER_INCOMPLETE deployment transaction unavailable');
+  if(!receipt)
+    throw Error('SQUAD_LIVE_PROVIDER_INCOMPLETE deployment receipt unavailable');
+  if(typeof code!=='string')
+    throw Error('SQUAD_LIVE_PROVIDER_INCOMPLETE runtime response unavailable');
+  if(code==='0x')
+    throw Error('Pinned SquadGambit address has no deployed runtime.');
   if(transaction.to!==null||receipt.to!==null||receipt.status!==1)
     throw Error('Deployment transaction was not a successful contract creation.');
   requireMatch(transaction.hash,manifest.txHash,'Deployment tx hash');
@@ -79,18 +86,67 @@ export async function verifySquadLiveReadOnly(provider,manifest){
   };
 }
 
+function evidenceSnapshot(p){
+  return JSON.stringify({
+    chainId:p.chainId,contractAddress:p.contractAddress.toLowerCase(),
+    publicDeployer:p.publicDeployer.toLowerCase(),deploymentTx:p.deploymentTx.toLowerCase(),
+    blockNumber:p.blockNumber,runtimeBytes:p.runtimeBytes,
+    runtimeKeccak256:p.runtimeKeccak256.toLowerCase(),gasUsed:p.gasUsed,
+    actualDeploymentFeeWei:p.actualDeploymentFeeWei,
+    nextSquadId:p.nextSquadId,nextDuelId:p.nextDuelId
+  });
+}
+export async function verifySquadLiveReadOnlyFromProviders(entries,manifest){
+  if(!Array.isArray(entries)||entries.length<2||
+    new Set(entries.map(x=>x?.id)).size!==entries.length||
+    new Set(entries.map(x=>x?.provider)).size!==entries.length)
+    throw Error('Two distinct independent read-only providers required.');
+  const verified=[],incomplete=[];
+  for(const entry of entries){
+    if(!entry||typeof entry.id!=='string'||!entry.id||!entry.provider)
+      throw Error('Invalid read-only provider entry.');
+    try{
+      const proof=await verifySquadLiveReadOnly(entry.provider,manifest);
+      if(verified.length&&evidenceSnapshot(proof)!==evidenceSnapshot(verified[0].proof))
+        throw Error('SQUAD_LIVE_READONLY_INVALID independent provider evidence disagreement');
+      verified.push({id:entry.id,proof});
+      if(verified.length===2)break;
+    }catch(error){
+      const message=error instanceof Error?error.message:String(error);
+      const code=Number(error?.error?.code??error?.code??error?.info?.error?.code);
+      const providerMessage=[error?.message,error?.error?.message,error?.info?.error?.message]
+        .filter(value=>typeof value==='string').join(' ').toLowerCase();
+      const archiveUnavailable=code===4444&&providerMessage.includes('pruned history unavailable');
+      if(message.startsWith('SQUAD_LIVE_PROVIDER_INCOMPLETE ')||archiveUnavailable){
+        incomplete.push(entry.id);
+        continue;
+      }
+      throw error;
+    }
+  }
+  if(verified.length!==2)
+    throw Error('Fewer than two independent providers verified the SquadGambit deployment.');
+  return Object.freeze({...verified[0].proof,independentProviderCount:2,
+    independentProviders:Object.freeze(verified.map(x=>x.id)),
+    incompleteProviders:Object.freeze(incomplete),readOnly:true});
+}
+
 async function main(){
   const manifest=JSON.parse(await readFile(
     new URL('../fhe/deployments/sepolia-squad.json',import.meta.url),'utf8'));
-  // Public RPC only. Optional private provider URL may be supplied by operator,
-  // but is NEVER included in output, errors, repository, or test evidence.
-  const rpc=process.env.GAMBIT_SEPOLIA_RPC_READONLY||
-    'https://ethereum-sepolia-rpc.publicnode.com';
-  const provider=new JsonRpcProvider(rpc);
+  // A preferred operator endpoint is tried first, then independent public archives.
+  const preferred=process.env.GAMBIT_SEPOLIA_RPC_READONLY;
+  const endpoints=[...new Set([...(preferred?[preferred]:[]),...ARCHIVE_READ_ENDPOINTS])];
+  const entries=[],seenHosts=new Set();
+  for(const url of endpoints){
+    const host=new URL(url).hostname;
+    if(seenHosts.has(host))continue;
+    seenHosts.add(host);entries.push({id:host,provider:new JsonRpcProvider(url)});
+  }
   try{
     console.log('SQUAD_LIVE_READONLY '+JSON.stringify(
-      await verifySquadLiveReadOnly(provider,manifest)));
-  }finally{provider.destroy();}
+      await verifySquadLiveReadOnlyFromProviders(entries,manifest)));
+  }finally{for(const entry of entries)entry.provider.destroy();}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   main().catch(error=>{
