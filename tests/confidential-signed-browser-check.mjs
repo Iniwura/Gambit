@@ -24,6 +24,22 @@ try{
    const ctx=await browser.newContext({viewport,hasTouch:label==='mobile',isMobile:label==='mobile'});
    try{
     const pin=RESEARCH_DEBRIEF_PINS[mode],artifact=codeByMode[mode],abi=new Interface(artifact.abi);
+    const publicAbi=new Interface(mode==='arena'?[
+      'function matchStatus(uint256) view returns(address,address,uint8,bool,bool,uint16,uint16)',
+      'function roundStatus(uint256,uint8) view returns(uint64,uint64,bool,bool,bool,bool,uint8)'
+    ]:[
+      'function missionStatus(uint256) view returns(address,uint64,uint64,uint64,uint8,uint8,uint8,uint8)',
+      'function activeMission(address) view returns(uint256)',
+      'function attemptStatus(uint256,uint8) view returns(bool,bool,bool,uint8)'
+    ]);
+    const publicReads=mode==='arena'?{
+      [publicAbi.getFunction('matchStatus').selector]:publicAbi.encodeFunctionResult('matchStatus',[A,B,1,false,false,0,0]),
+      [publicAbi.getFunction('roundStatus').selector]:publicAbi.encodeFunctionResult('roundStatus',[100000,186400,false,false,false,false,0])
+    }:{
+      [publicAbi.getFunction('missionStatus').selector]:publicAbi.encodeFunctionResult('missionStatus',[A,100000,186400,272800,0,0,0,0]),
+      [publicAbi.getFunction('activeMission').selector]:publicAbi.encodeFunctionResult('activeMission',[1]),
+      [publicAbi.getFunction('attemptStatus').selector]:publicAbi.encodeFunctionResult('attemptStatus',[false,false,false,0])
+    };
     let submitted=null;const external=[],errors=[];
     // Recovery provider responds with Ethereum JSON-RPC formatted fixture.
     const block=(n)=>({number:toQuantity(n),hash:n===43?M:H,parentHash:H,timestamp:'0x186a1',nonce:'0x0000000000000000',difficulty:'0x0',gasLimit:'0x3b9aca00',gasUsed:'0x16e360',miner:A,extraData:'0x',transactions:[],baseFeePerGas:'0x13'});
@@ -39,6 +55,10 @@ try{
       assert.ok(submitted);
       const ev=mode==='arena'?abi.encodeEventLog(abi.getEvent('MatchCreated'),[2n,A,B]):abi.encodeEventLog(abi.getEvent('MissionOpened'),[2n,A]);
       return {transactionHash:TX,transactionIndex:'0x0',blockHash:M,blockNumber:'0x2b',from:A,to:pin.address,contractAddress:null,status:'0x1',type:'0x2',gasUsed:'0x16e360',cumulativeGasUsed:'0x16e360',effectiveGasPrice:'0x14',logsBloom:'0x'+'0'.repeat(512),logs:[{...ev,address:pin.address,blockHash:M,blockNumber:'0x2b',transactionHash:TX,transactionIndex:'0x0',logIndex:'0x0',removed:false}]};
+     }
+     if(method==='eth_call'){
+      const selector=params[0]?.data?.slice(0,10),result=publicReads[selector];
+      assert.ok(result,'unhandled public read '+selector);return result;
      }
      throw Error('unhandled recovery RPC '+method);
     };
