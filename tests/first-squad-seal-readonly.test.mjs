@@ -11,6 +11,7 @@ const ABI=new Interface([
  'event SquadSealed(uint256 indexed squadId,address indexed owner,address indexed allowedOpponent)'
 ]);
 const CONTRACT='0x493aBFFE41869135d153D6EEfCCA4BcdC61d5134';
+const BLOCK_HASH='0x'+'aa'.repeat(32);
 function mock(){
   const code='0x60006000556002';
   const proof=ABI.encodeEventLog(ABI.getEvent('SquadSealed'),[
@@ -32,7 +33,7 @@ function mock(){
     value:0n,data
   };
   const receipt={
-    hash:FIRST_SEAL.transactionHash,from:FIRST_SEAL.owner,to:CONTRACT,
+    hash:FIRST_SEAL.transactionHash,blockHash:BLOCK_HASH,from:FIRST_SEAL.owner,to:CONTRACT,
     status:1,blockNumber:FIRST_SEAL.block,
     gasUsed:FIRST_SEAL.gasUsed,gasPrice:FIRST_SEAL.gasPriceWei,
     logs:[{address:CONTRACT,...proof}]
@@ -42,6 +43,7 @@ function mock(){
     async getTransaction(){return tx},
     async getTransactionReceipt(){return receipt},
     async getCode(){return code},
+    async getBlock(blockNumber){assert.equal(blockNumber,FIRST_SEAL.block);return {hash:BLOCK_HASH}},
     async call({data:raw,to}){
       assert.equal(to,CONTRACT);
       const parsed=ABI.parseTransaction({data:raw});
@@ -61,6 +63,7 @@ test('offline witness: exact public Sepolia receipt, SquadSealed event, code and
   const {provider,manifest}=mock();
   const output=await verifyFirstSquadSealReadOnly(provider,manifest);
   assert.equal(output.squadId,'1');
+  assert.equal(output.blockHash,BLOCK_HASH);
   assert.equal(output.claimed,false);
   assert.equal(output.encryptedSquadAccepted,true);
   assert.equal(output.kmsProofVerified,false);
@@ -84,6 +87,7 @@ test('offline adversarial witness: altered gas, nonzero ETH value, missing event
     x=>{x.tx.value=1n},
     x=>{x.receipt.gasUsed+=1n},
     x=>{x.receipt.status=0},
+    x=>{x.receipt.blockHash='0x'+'bb'.repeat(32)},
     x=>{x.receipt.logs=[]},
     x=>{x.manifest.runtimeKeccak256='0x'+'0'.repeat(64)}
   ]){

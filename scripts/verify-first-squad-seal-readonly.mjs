@@ -63,6 +63,12 @@ export async function verifyFirstSquadSealReadOnly(provider,manifest,expected=FI
   requireTruth(receipt.blockNumber===expected.block,'receipt block');
   requireTruth(receipt.gasUsed===expected.gasUsed,'gas used');
   requireTruth(receipt.gasPrice===expected.gasPriceWei,'effective gas price');
+  const canonicalBlock=await provider.getBlock(receipt.blockNumber);
+  if(!canonicalBlock)
+    throw Error('FIRST_SQUAD_SEAL_PROVIDER_INCOMPLETE canonical receipt block unavailable');
+  requireTruth(typeof receipt.blockHash==='string'&&
+    canonicalBlock.hash?.toLowerCase()===receipt.blockHash.toLowerCase(),
+    'receipt block is not canonical');
   const actualFeeWei=receipt.gasUsed*receipt.gasPrice;
   requireTruth(actualFeeWei===expected.actualFeeWei,'actual transaction fee');
   requireTruth(actualFeeWei<=expected.approvedMaximumFeeWei,'approved fee cap');
@@ -103,7 +109,7 @@ export async function verifyFirstSquadSealReadOnly(provider,manifest,expected=FI
     chainId:expected.chainId,contract:address,
     transactionHash:expected.transactionHash,
     receiptStatus:'SUCCESS',
-    blockNumber:receipt.blockNumber,
+    blockNumber:receipt.blockNumber,blockHash:receipt.blockHash,
     squadId:expected.squadId.toString(),
     owner:getAddress(expected.owner),
     allowedOpponent:getAddress(expected.challenger),
@@ -124,6 +130,7 @@ function sealEvidenceSnapshot(p){
   return JSON.stringify({
     chainId:p.chainId,contract:p.contract.toLowerCase(),
     transactionHash:p.transactionHash.toLowerCase(),blockNumber:p.blockNumber,
+    blockHash:p.blockHash.toLowerCase(),
     squadId:p.squadId,owner:p.owner.toLowerCase(),
     allowedOpponent:p.allowedOpponent.toLowerCase(),active:p.active,claimed:p.claimed,
     gasUsed:p.gasUsed,effectiveGasPriceWei:p.effectiveGasPriceWei,
