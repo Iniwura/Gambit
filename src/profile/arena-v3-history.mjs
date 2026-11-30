@@ -20,6 +20,7 @@ const ABI=new Interface([
 const MAX_PAGES=32;
 const BLOCKS_PER_PAGE=1200;
 const MAX_MATCHES=100;
+const MAX_LOG_RANGE_REQUESTS=256;
 const HASH=/^0x[0-9a-fA-F]{64}$/;
 const BRAND=new WeakSet();
 const fail=(ok,message)=>{if(!ok)throw Error('ARENA_V3_HISTORY_INVALID '+message);};
@@ -29,6 +30,44 @@ const sameAddress=(a,b)=>{
   try{return getAddress(a)===getAddress(b)}catch{return false}
 };
 const abort=signal=>{if(signal?.aborted)throw Error('ARENA_V3_HISTORY_ABORTED');};
+const isSplittableLogRangeError=error=>{
+  const message=[error?.message,error?.error?.message,String(error)]
+    .filter(value=>typeof value==='string').join(' ').toLowerCase();
+  return error?.error?.code===4444||message.includes('pruned history unavailable')||
+    (error?.error?.code===-32005&&message.includes('log response size exceeded'))||
+    (error?.error?.code===-32602&&message.includes('eth_getlogs is limited'))||
+    (error?.error?.code===-32012&&message.includes('getlogs request exceeded max allowed range'));
+};
+
+/**
+ * Some public RPCs reject a bounded historical log range even though they
+ * serve the same blocks individually. Split only those provider errors and
+ * enforce a finite request budget; all other transport, archive and semantic
+ * failures remain fatal.
+ */
+export async function getArenaV3LogsWithFallback(provider,request,signal,
+  budget={remaining:MAX_LOG_RANGE_REQUESTS}){
+  abort(signal);
+  const from=Number(request.fromBlock),to=Number(request.toBlock);
+  if(!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||from>to)
+    throw Error('ARENA_V3_HISTORY_INVALID log range');
+  if(!Number.isSafeInteger(budget.remaining)||budget.remaining<=0)
+    throw Error('ARENA_V3_HISTORY_LOG_RANGE_BUDGET');
+  budget.remaining--;
+  try{
+    const logs=await provider.getLogs(request);
+    abort(signal);
+    return logs;
+  }catch(error){
+    if(!isSplittableLogRangeError(error)||from>=to)throw error;
+    const middle=Math.floor((from+to)/2);
+    const left=await getArenaV3LogsWithFallback(provider,
+      {...request,fromBlock:from,toBlock:middle},signal,budget);
+    const right=await getArenaV3LogsWithFallback(provider,
+      {...request,fromBlock:middle+1,toBlock:to},signal,budget);
+    return [...left,...right];
+  }
+}
 
 function checkedWallet(value){
   try{return getAddress(value)}catch{throw Error('ARENA_V3_HISTORY_INVALID wallet')}
@@ -81,7 +120,7 @@ async function verifyCreation(provider,log,head,wallet,signal){
   fail(sameAddress(publicMatch.challenger,challenger)&&
     sameAddress(publicMatch.defender,defender),'public participants');
 
-  const finalizationLogs=await provider.getLogs({
+  const finalizationLogs=await getArenaV3LogsWithFallback(provider,{
     address:PIN.address,fromBlock:PIN.deploymentBlock,toBlock:head.number,
     topics:ABI.encodeFilterTopics('RoundFinalized',[matchId])
   });
@@ -119,7 +158,7 @@ async function verifyCreation(provider,log,head,wallet,signal){
         'round event/public score agreement');
     }
   }
-  const completedLogs=await provider.getLogs({
+  const completedLogs=await getArenaV3LogsWithFallback(provider,{
     address:PIN.address,fromBlock:PIN.deploymentBlock,toBlock:head.number,
     topics:ABI.encodeFilterTopics('MatchCompleted',[matchId])
   });
@@ -155,9 +194,12 @@ export function isVerifiedArenaV3HistoryRecord(value){return BRAND.has(value);}
  * canonical records, scan completeness and approved deployment identity are
  * not negotiable; disagreement fails closed instead of choosing a winner.
  */
-export function corroborateArenaV3Histories(histories){
+export function corroborateArenaV3Histories(histories,providerIds){
   fail(Array.isArray(histories)&&histories.length===2,
     'exactly two history scans required');
+  fail(Array.isArray(providerIds)&&providerIds.length===2&&
+    providerIds.every(value=>typeof value==='string'&&value.length>0)&&
+    new Set(providerIds).size===2,'distinct provider identities required');
   const [first,second]=histories;
   for(const history of histories){
     fail(history&&history.authority==='APPROVED_ARENA_V3_CANONICAL'&&
@@ -226,7 +268,7 @@ export async function loadApprovedArenaV3History(provider,wallet,options={}){
   let complete=false;
   for(;pages<maxPages&&from<=safeHead;pages++){
     const to=Math.min(from+BLOCKS_PER_PAGE-1,safeHead);
-    const logs=await provider.getLogs({
+    const logs=await getArenaV3LogsWithFallback(provider,{
       address:PIN.address,fromBlock:from,toBlock:to,
       topics:ABI.encodeFilterTopics('MatchCreated',[])
     });

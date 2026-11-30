@@ -35,7 +35,7 @@ function provider(f){
     async getBlockNumber(){return f.height;},
     async getBlock(n){
       if(n>f.height)return null;
-      return {hash:f.badBlocks.has(n)?blockHash(n+10000):blockHash(n),
+      return {number:n,hash:f.badBlocks.has(n)?blockHash(n+10000):blockHash(n),
         timestamp:100000+(n-100)*12};
     },
     async getCode(a,n){assert.equal(a,CONTRACT);return n===100?f.historicalCode:f.code;},
@@ -114,6 +114,11 @@ test('read-only wallet facade refuses signing, sends, account requests and netwo
     'eth_signTypedData_v4','wallet_switchEthereumChain','wallet_addEthereumChain','unknown'])
     assert.throws(()=>w.request({method}),/not read-only/);
   assert.deepEqual(c.w.calls,['eth_chainId','eth_accounts']);
+});
+test('V4 reader refuses a block object whose number differs from its requested height',async()=>{
+  const c=context(),original=c.p.getBlock;
+  c.p.getBlock=async n=>({...await original(n),number:n+1});
+  await assert.rejects(readArenaV4PublicMatch(c.p,MANIFEST,7),/canonical block identity/);
 });
 test('valid SDK encryption candidate releases only exact round-bound unsigned calldata',async()=>{
   const c=context(),prepared=await prepareArenaV4Seal(c.args());

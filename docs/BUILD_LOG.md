@@ -14,6 +14,49 @@ This is the **append-only work history** for GAMBIT. Read it alongside
 
 **Locked build order:** full four-pillar architecture/game plan → complete responsive functional greybox → adversarial and player QA → **only then** final original graphics, animation and sound. No automatic wallet signatures or deployment.
 
+## 2026-11-30 — Commander provider-range hardening and live corroborated read
+
+**IMPLEMENTED / LIVE READ VERIFIED; CI PENDING:** the Commander public-history
+viewer now uses two distinct no-key Sepolia RPC endpoints (ethPandaOps and
+Tenderly) and refuses to corroborate scans unless the caller supplies two
+distinct provider identities. A provider range quirk is handled only for
+documented `eth_getLogs` range errors, with a finite 256-request split budget;
+unrelated transport, archive and semantic failures remain fatal.
+
+- `src/profile/arena-v3-history.mjs` now handles bounded provider errors for
+  pruned history, response-size limits, 0–50 block limits and maximum-range
+  limits. The split path preserves block ranges, observes cancellation and
+  fails closed after the request budget. New tests cover all four bounded
+  error classes, unrelated errors and the budgeted path.
+- `src/profile/greybox.ts` now uses
+  `https://rpc.sepolia.ethpandaops.io` and
+  `https://gateway.tenderly.co/public/sepolia`. A real read of the pinned
+  Arena V3 challenger address through both providers returned one matching
+  canonical record, one candidate checked, 12 pages, `fullHistoryObserved:
+  false` (therefore correctly displayed as a lower-bound partial scan), in
+  7.5 seconds. The read performed zero writes and zero signatures.
+- The corroborator now rejects reused provider identities. The V4 reader also
+  requires a returned canonical block's `number` to equal the requested block
+  tag; targeted fixtures cover the mismatch failure.
+- Targeted local verification after this revision: five range-fallback tests,
+  four Commander corroboration tests and V4 recovery/reader tests pass; `tsc
+  --noEmit` and the production build pass. The updated browser check also
+  passed desktop and mobile locally with the live two-provider read, reaching
+  `partial` (corroborated lower-bound) phase, rendering results, preserving the
+  game shell, clearing the address on close, and reporting zero wallet
+  connections and zero transactions. Full CI confirmation is pending
+  publication.
+- The earlier PublicNode/Tenderly experiment is retained as evidence: it
+  exposed a genuine PublicNode pruned-history hole, so the UI no longer uses
+  that endpoint. The anonymous Thirdweb endpoint was also rejected after a
+  real scan hit its rate limit. Neither event was bypassed by relaxing
+  authenticity checks.
+
+**Next gate:** run the positive desktop/mobile Commander browser acceptance
+against the two live read-only endpoints, publish this coherent fix through
+the existing draft PR path, and obtain a fresh full CI run. BLACKSITE remains
+research-only with no XP, rank or achievement progression.
+
 ## 2026-11-30 — Commander public-history two-provider corroboration
 
 **IMPLEMENTED / NOT YET TESTED IN CI:** the Commander public profile now scans

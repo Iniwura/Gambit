@@ -13,7 +13,8 @@ import {approvedArenaV3Deployment}
 /**
  * Phase 2: opt-in public RECORD viewer.
  * Not the final persistent Commander Profile / leaderboard.
- * No eth_requestAccounts, signer, transaction or browser storage.
+ * No eth_requestAccounts, signer or transaction. Only the public call sign is
+ * stored locally; private plans, receipts and proof bytes are never stored.
  */
 type VerifiedRow={
   matchId:string,creationTransaction:string,creationBlock:number,
@@ -26,7 +27,7 @@ type PublicView={
 };
 type Loading={pagesScanned:number,candidatesChecked:number};
 const RPCS=Object.freeze([
-  'https://ethereum-sepolia-rpc.publicnode.com',
+  'https://rpc.sepolia.ethpandaops.io',
   'https://gateway.tenderly.co/public/sepolia'
 ]);
 const PIN=approvedArenaV3Deployment();
@@ -254,7 +255,7 @@ export function mountCommanderPublicViewer():void{
               ' Arena v3 candidates checked.');
           }
         }) as Promise<PublicView>));
-      const view=corroborateArenaV3Histories(views) as PublicView;
+      const view=corroborateArenaV3Histories(views,RPCS) as PublicView;
       if(epoch!==myEpoch||backdrop.hidden)return;
       const profile=deriveCommanderProfile(identity,view);
       display(view,profile);

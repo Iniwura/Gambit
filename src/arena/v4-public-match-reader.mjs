@@ -111,7 +111,8 @@ export async function readArenaV4PublicMatch(provider,providedManifest,matchId,o
   const blockTag=num(await provider.getBlockNumber(),'block tag');
   const first=await provider.getBlock(blockTag);
   abort(signal);
-  check(first&&HASH.test(first.hash)&&Number.isSafeInteger(first.timestamp)&&
+  check(first&&first.number===blockTag&&HASH.test(first.hash)&&
+    Number.isSafeInteger(first.timestamp)&&
     first.timestamp>0,'canonical block identity');
   const code=await provider.getCode(trusted.address,blockTag);
   abort(signal);

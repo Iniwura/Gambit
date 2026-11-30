@@ -22,7 +22,7 @@ function fixture(){
   const provider=side=>({
     async getNetwork(){return {chainId:f.rpcChain};},
     async getBlockNumber(){return f.height-(side===1&&f.lag?1:0);},
-    async getBlock(n){return n<=f.height-(side===1&&f.lag?1:0)?{hash:blockHash(n+(f.reorg?10000:0)),timestamp:100000}:null;},
+    async getBlock(n){return n<=f.height-(side===1&&f.lag?1:0)?{number:n,hash:blockHash(n+(f.reorg?10000:0)),timestamp:100000}:null;},
     async getCode(){return f.code;},
     async call(tx){
       assert.equal(tx.to,CONTRACT);assert.ok(Number.isSafeInteger(tx.blockTag));

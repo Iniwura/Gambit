@@ -3,6 +3,7 @@ import {chromium} from 'playwright';
 
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const ROOT='http://127.0.0.1:4173';
+const PUBLIC_ARENA_WALLET='0xEa0C73e7a8D7149e641805e7Eb4eC0D4195C403C';
 async function verify(viewport,label){
   const context=await browser.newContext({
     viewport,hasTouch:viewport.width<700,isMobile:viewport.width<700
@@ -38,6 +39,20 @@ async function verify(viewport,label){
     assert.equal(await page.locator('#gambit-profile-results').isVisible(),false);
     assert.equal(await page.locator('#game-state').getAttribute('data-phase'),'intro');
     assert.equal(await page.locator('#game-state').getAttribute('data-practice-seed'),arenaSeed);
+    await input.fill(PUBLIC_ARENA_WALLET);
+    await submit.click();
+    await page.waitForFunction(()=>['partial','verified','error'].includes(
+      document.querySelector('#gambit-profile-overlay')?.getAttribute('data-phase')||''),
+      undefined,{timeout:60000});
+    const positivePhase=await overlay.getAttribute('data-phase');
+    assert.ok(positivePhase==='partial'||positivePhase==='verified',
+      'live public history must reach a corroborated result phase');
+    assert.equal(await page.locator('#gambit-profile-results').isVisible(),true,
+      'corroborated public history must render results');
+    assert.match(await page.locator('#gambit-profile-scan-status').textContent(),
+      /corroborated across two RPC providers/);
+    assert.equal(await page.locator('#gambit-profile-progression').textContent()
+      .then(value=>value.includes('VERIFIED XP')),true);
     // The modal must not permit stacking another game mode or wallet dialog.
     assert.equal(await page.evaluate(()=>
       document.body.dataset.gambitFeatureOverlay),'profile');
@@ -63,7 +78,8 @@ async function verify(viewport,label){
       noFakeWins:true,closeClearsAddress:true,escapeCloses:true,
       gameShellRestored:true,arenaStatePreserved:true,
       walletConnections:0,transactions:0,errors:0,
-      realPositiveVerification:'separate no-wallet Sepolia CLI workflow'
+      realPositiveVerification:'live two-provider no-wallet Sepolia read',
+      positivePhase
     }));
   }finally{await context.close()}
 }

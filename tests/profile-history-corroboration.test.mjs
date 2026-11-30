@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {corroborateArenaV3Histories}
   from '../src/profile/arena-v3-history.mjs';
+const PROVIDERS=['provider-a','provider-b'];
 
 const PIN={
   authority:'APPROVED_ARENA_V3_CANONICAL',chainId:11155111,
@@ -16,7 +17,7 @@ test('Commander history corroboration accepts matching records with different sc
   const result=corroborateArenaV3Histories([
     history({pagesScanned:2,confirmedThrough:100}),
     history({pagesScanned:3,confirmedThrough:102})
-  ]);
+  ],PROVIDERS);
   assert.equal(result.corroboratedProviders,2);
   assert.equal(result.pagesScanned,2);
 });
@@ -24,19 +25,24 @@ test('Commander history corroboration accepts matching records with different sc
 test('Commander history corroboration rejects mismatched completeness or records',()=>{
   assert.throws(()=>corroborateArenaV3Histories([
     history(),history({fullHistoryObserved:false})
-  ]),/provider history disagreement/);
+  ],PROVIDERS),/provider history disagreement/);
   assert.throws(()=>corroborateArenaV3Histories([
     history({matches:[{}]}),history()
-  ]),/unverified history record/);
+  ],PROVIDERS),/unverified history record/);
 });
 
 test('Commander history corroboration rejects unapproved or underspecified scans',()=>{
-  assert.throws(()=>corroborateArenaV3Histories([history(),history(),history()]),
+  assert.throws(()=>corroborateArenaV3Histories([history(),history(),history()],PROVIDERS),
     /exactly two history scans/);
   assert.throws(()=>corroborateArenaV3Histories([
     history({authority:'UNVERIFIED_CANDIDATES_ONLY'}),history()
-  ]),/history authority/);
+  ],PROVIDERS),/history authority/);
   assert.throws(()=>corroborateArenaV3Histories([
     history({commander:null}),history()
-  ]),/history authority/);
+  ],PROVIDERS),/history authority/);
+});
+
+test('Commander history corroboration rejects reused provider identity',()=>{
+  assert.throws(()=>corroborateArenaV3Histories([history(),history()],
+    ['provider-a','provider-a']),/distinct provider identities/);
 });
