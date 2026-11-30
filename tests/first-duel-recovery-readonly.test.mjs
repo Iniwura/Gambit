@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Interface,keccak256} from 'ethers';
 import {FIRST_SEAL} from '../scripts/verify-first-squad-seal-readonly.mjs';
-import {getLogsWithRangeFallback,recoverFirstDuelPublic} from '../scripts/recover-first-duel-readonly.mjs';
+import {getLogsWithRangeFallback,recoverFirstDuelPublic,recoverFirstDuelPublicFromProviders} from '../scripts/recover-first-duel-readonly.mjs';
 
 const CONTRACT='0x493aBFFE41869135d153D6EEfCCA4BcdC61d5134';
 const ABI=new Interface([
@@ -169,4 +169,40 @@ test('fails closed when the bounded range-split request budget is exhausted',asy
   await assert.rejects(getLogsWithRangeFallback(provider,
     {fromBlock:1,toBlock:100},{remaining:2}),/log range request budget exhausted/);
   assert.equal(calls,2);
+});
+
+test('requires two matching independent providers and skips only an incomplete historical receipt',async()=>{
+  const incomplete=fixture(true),first=fixture(true),second=fixture(true);
+  incomplete.provider.getTransactionReceipt=async()=>null;
+  const result=await recoverFirstDuelPublicFromProviders([
+    {id:'publicnode',provider:incomplete.provider},
+    {id:'ethpandaops',provider:first.provider},
+    {id:'tenderly',provider:second.provider}
+  ],first.manifest);
+  assert.equal(result.state,'OPENED_ONCHAIN');
+  assert.equal(result.independentProviderCount,2);
+  assert.deepEqual(result.independentProviders,['ethpandaops','tenderly']);
+  assert.deepEqual(result.incompleteProviders,['publicnode']);
+  assert.equal(result.transactionSent,false);
+});
+
+test('fails closed when independent providers disagree about canonical receipt evidence',async()=>{
+  const first=fixture(true),second=fixture(true);
+  second.provider.getTransactionReceipt=async()=>({
+    status:1,from:FIRST_SEAL.challenger,to:CONTRACT,
+    blockHash:second.logs[0].blockHash,gasUsed:101000n,gasPrice:30n
+  });
+  await assert.rejects(recoverFirstDuelPublicFromProviders([
+    {id:'provider-a',provider:first.provider},
+    {id:'provider-b',provider:second.provider}
+  ],first.manifest),/independent provider evidence disagreement/);
+});
+
+test('fails closed if fewer than two independent providers verify the receipt',async()=>{
+  const good=fixture(true),missing=fixture(true);
+  missing.provider.getTransactionReceipt=async()=>null;
+  await assert.rejects(recoverFirstDuelPublicFromProviders([
+    {id:'provider-a',provider:good.provider},
+    {id:'provider-b',provider:missing.provider}
+  ],good.manifest),/fewer than two independent providers/);
 });

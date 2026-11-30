@@ -8,6 +8,7 @@ import {JsonRpcProvider,Interface,getAddress,keccak256,formatEther,zeroPadValue,
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {FIRST_SEAL} from './verify-first-squad-seal-readonly.mjs';
+import {ARCHIVE_READ_ENDPOINTS} from './readonly-provider-policy.mjs';
 
 const ABI=new Interface([
   'function nextDuelId() view returns (uint256)',
@@ -121,7 +122,9 @@ export async function recoverFirstDuelPublic(provider,manifest,expected=FIRST_SE
     provider.getTransaction(entry.transactionHash),
     readAt(provider,address,block.number,'duelStatus',[1n])
   ]);
-  ensure(receipt&&receipt.status===1&&tx,'successful opening transaction');
+  if(!receipt)throw Error('FIRST_DUEL_READONLY_PROVIDER_INCOMPLETE missing opening receipt');
+  ensure(receipt.status===1,'opening receipt status');
+  if(!tx)throw Error('FIRST_DUEL_READONLY_PROVIDER_INCOMPLETE missing opening transaction');
   ensure(receipt.blockHash===entry.blockHash&&tx.blockHash===entry.blockHash,'canonical event block');
   ensure(equal(receipt.to,address)&&equal(receipt.from,expected.challenger),'receipt addresses');
   ensure(equal(tx.to,address)&&equal(tx.from,expected.challenger),'sender and contract');
@@ -157,15 +160,67 @@ export async function recoverFirstDuelPublic(provider,manifest,expected=FIRST_SE
   };
 }
 
+const evidenceSnapshot=result=>JSON.stringify({
+  state:result.state,chainId:result.chainId,squadId:result.squadId,duelId:result.duelId,
+  openDuelTransactionHash:result.openDuelTransactionHash?.toLowerCase()??null,
+  openingBlock:result.openingBlock??null,
+  owner:result.owner?.toLowerCase()??null,
+  challenger:result.challenger?.toLowerCase()??null,
+  claimed:result.claimed,submitted:result.submitted,resolved:result.resolved,
+  finalized:result.finalized,expired:result.expired,
+  openedAtUnixSeconds:result.openedAtUnixSeconds??null,
+  submissionDeadlineUnixSeconds:result.submissionDeadlineUnixSeconds??null,
+  gasUsed:result.gasUsed??null,actualFeeWei:result.actualFeeWei??null
+});
+
+export async function recoverFirstDuelPublicFromProviders(providerEntries,manifest,
+  expected=FIRST_SEAL){
+  ensure(Array.isArray(providerEntries)&&providerEntries.length>=2,
+    'two independent read-only providers required');
+  const verified=[],incomplete=[];
+  for(const entry of providerEntries){
+    ensure(entry&&typeof entry.id==='string'&&entry.id.length>0&&entry.provider,
+      'invalid provider entry');
+    try{
+      const result=await recoverFirstDuelPublic(entry.provider,manifest,expected);
+      if(verified.length&&evidenceSnapshot(result)!==evidenceSnapshot(verified[0].result))
+        throw Error('FIRST_DUEL_READONLY_INVALID independent provider evidence disagreement');
+      verified.push({id:entry.id,result});
+      if(verified.length===2)break;
+    }catch(error){
+      const message=error instanceof Error?error.message:String(error);
+      if(message.startsWith('FIRST_DUEL_READONLY_PROVIDER_INCOMPLETE ')){
+        incomplete.push({id:entry.id,reason:message});
+        continue;
+      }
+      throw error;
+    }
+  }
+  ensure(verified.length===2,'fewer than two independent providers verified the canonical receipt');
+  return Object.freeze({
+    ...verified[0].result,
+    independentProviderCount:2,
+    independentProviders:Object.freeze(verified.map(entry=>entry.id)),
+    incompleteProviders:Object.freeze(incomplete.map(entry=>entry.id)),
+    readOnly:true
+  });
+}
+
 async function main(){
   const manifest=JSON.parse(await readFile(
     new URL('../fhe/deployments/sepolia-squad.json',import.meta.url),'utf8'));
-  const provider=new JsonRpcProvider(process.env.GAMBIT_SEPOLIA_RPC_READONLY||
-    'https://ethereum-sepolia-rpc.publicnode.com');
+  const preferred=process.env.GAMBIT_SEPOLIA_RPC_READONLY;
+  const endpoints=preferred
+    ? [preferred,...ARCHIVE_READ_ENDPOINTS.filter(url=>url!==preferred)]
+    : [...ARCHIVE_READ_ENDPOINTS];
+  const providers=endpoints.map(url=>({id:new URL(url).hostname,
+    provider:new JsonRpcProvider(url)}));
   try{
-    console.log('FIRST_DUEL_PUBLIC_RECOVERY '+
-      JSON.stringify(await recoverFirstDuelPublic(provider,manifest)));
-  }finally{provider.destroy()}
+    const result=await recoverFirstDuelPublicFromProviders(providers,manifest);
+    console.log('FIRST_DUEL_PUBLIC_RECOVERY '+JSON.stringify(result));
+  }finally{
+    for(const entry of providers)entry.provider.destroy();
+  }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
   main().catch(error=>{
