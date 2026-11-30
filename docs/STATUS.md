@@ -7,30 +7,36 @@ Updated 2026-11-30. Engineering work is in **draft PR #5** (`build/verified-firs
 
 ## Latest continuation checkpoint — 30 November 2026
 
-**Latest engineering code commit:** [`87238af`](https://github.com/Iniwura/Gambit/commit/87238afbfebe04ef906c4815251eaec38c675b46), on `build/verified-first-slice`. Draft PR [#5](https://github.com/Iniwura/Gambit/pull/5) remains open and unmerged. `main` was not changed.
+**Latest tested code candidate:** [`555c5c6`](https://github.com/Iniwura/Gambit/commit/555c5c6b09eb37d42e50ad8d0572a68f6371afa6), branch `build/verified-first-slice`. Draft PR [#5](https://github.com/Iniwura/Gambit/pull/5) remains open and unmerged. The default branch was not changed.
 
-### Verified checks
+### Verified quality gate
 
-- [Rules push run 46439399495](https://github.com/Iniwura/Gambit/actions/runs/46439399495) passed **400/400** deterministic tests, including the new Arena V4 private-recovery boundary cases.
-- [Quality run 46439414481](https://github.com/Iniwura/Gambit/actions/runs/46439414481): deterministic rules (**400/400**), FHEVM mock tests (**44/44**), and Phaser typecheck/production build have passed. The desktop/mobile Chromium job was still running when this checkpoint was recorded; do not call the complete quality gate green until all 4/4 jobs finish.
-- [Architecture-contract run 46439414167](https://github.com/Iniwura/Gambit/actions/runs/46439414167) passed.
-- [Read-only public deployment preflight 46439414457](https://github.com/Iniwura/Gambit/actions/runs/46439414457) passed.
-- [GitHub Pages preview run 46439399632](https://github.com/Iniwura/Gambit/actions/runs/46439399632) published the static preview at [https://iniwura.github.io/Gambit/](https://iniwura.github.io/Gambit/).
-- The actual Zama SDK **3.8.0** unsigned permit compatibility probe passed: one contract, one-day permit, **zero wallet signatures, zero transactions and zero private decryptions**. This is SDK compatibility evidence, not owner-controlled D1 acceptance.
-- Vercel remains limited by the free daily deployment quota; the GitHub Pages preview is the current free fallback.
+- [Full quality run 46445903654](https://github.com/Iniwura/Gambit/actions/runs/46445903654) completed **4/4 jobs successfully**:
+  - FHEVM compile and mock tests;
+  - Phaser typecheck and production build;
+  - deterministic rules;
+  - desktop/mobile Chromium gameplay and safety acceptance.
+- [Browser evidence artifact](https://github.com/Iniwura/Gambit/actions/runs/46445903654/artifacts/15392221953) and [static game preview artifact](https://github.com/Iniwura/Gambit/actions/runs/46445903654/artifacts/15391832520) were uploaded.
+- Browser logs confirm the private-activation default gate blocks unknown availability on desktop and mobile, V4 unsigned preparation rejects unread state and invalidates account changes, and local five-round matches pass on both viewports.
+- Synthetic wallet fixtures exercised review-before-dispatch. They sent **zero real transactions**. No owner-controlled wallet signature, D1 permit ceremony, private decryption, or new D2 match was performed by this CI run.
 
-### Arena V4 private-recovery hardening
+### Pinned Arena V4 research deployment
 
-Commit `87238af` makes `recoverArenaV4OwnSpent` fail closed unless the match is in `WAITING_FOR_BOTH` or `WAITING_FOR_OPPONENT`, the requested round is current, and the selected participant has not sealed their own order. Recovery is still permitted when only the opponent has sealed. Resolution, terminal/expired states, or an already-sealed own order are rejected before handle retrieval/decryption. Two adversarial tests were added for these boundaries.
+- Ethereum Sepolia, chain ID `11155111`.
+- Contract: `0x5F9e0030233370a913780EC9CCb58183C4672c13`.
+- Runtime hash: `0x6f58a369687239e1398f8f5d943825b59a1c47326fd450171ec78e150408544d`.
+- Exact deployed source and immutability warning: [Arena V4 source fingerprint](ARENA_V4_SOURCE_FINGERPRINT.md).
+- Documented Match #1 is complete and independently verified. It must not be replayed or reused for D1.
 
-### Browser and product acceptance
+### Remaining acceptance gates
 
-- The visual gate remains **NOT APPROVED**. The last inspected Chromium evidence showed a compressed mobile battlefield and small in-board labels. The 44px touch-target requirement and independent human visual scoring remain unverified.
-- No owner-controlled D1 permit ceremony, fresh D2 two-wallet Arena V4 match, real browser-wallet signature, private decryption or new chain write has been performed. Historical Arena V4 Match #1 is terminal and must not be reused.
-- Live Sepolia HCU and sequential depth remain **NOT MEASURED**. Static CI inventories and published Devnet examples are not live Sepolia measurements or EVM gas.
-- Five-person novice testing, ten-match human validation, independent adversarial review, production security audit, final audiovisual acceptance and licensed/provenance-verified R36 source assets remain outstanding.
+- **D1 owner-controlled private recovery:** OPEN. Must be performed by each participant on a fresh active match before their own seal. The Zama V1 permit is contract-scoped for one day, not single-handle scoped; GAMBIT requests only the participant's own spent-state handle.
+- **D2 owner-controlled two-wallet match:** OPEN. Requires two distinct owner-controlled Sepolia accounts, fresh match creation, and a separate explicit approval for each transaction.
+- **Live HCU and sequential depth:** NOT MEASURED. Do not infer these from EVM gas or mock tests.
+- **Human player testing, visual acceptance, independent adversarial review and asset provenance:** OPEN.
+- **Production/competition release:** NO-GO until remaining evidence is collected and reviewed.
 
-**Release verdict: Stage 1 OPEN; competition release NO-GO.** Automated engineering progress is real, but it does not substitute for the owner-controlled wallet ceremonies, human evidence, live FHE measurements or full-game design acceptance.
+The detailed latest checkpoint and exact next steps are recorded in [HANDOFF/ACCEPTANCE_CHECKPOINT_2026-11-30.md](../HANDOFF/ACCEPTANCE_CHECKPOINT_2026-11-30.md). No merge, production deployment, wallet signature or chain write is authorized by this status update.
 
 ## Current verified snapshot - Arena v3 Match #1 and four-pillar progress
 
