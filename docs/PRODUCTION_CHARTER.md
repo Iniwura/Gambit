@@ -31,13 +31,14 @@ The non-negotiable design test: take away the art and the blockchain branding. A
 
 **GAMBIT: Sealed Orders** is a head-to-head, asynchronous, three-role tactical duel. The pilot format is **one authentic encrypted 3v3 encounter**, not five simulated onchain rounds. A player chooses three independent opening/conditional tactics and one formation; the opponent independently does the same. The contract computes an aggregate score in FHE; the public game animates only information actually authenticated onchain. Neither wallet is promised a view of the other player's secret lane-by-lane decisions.
 
-The *future* signature mechanic is a **once-per-match secret GAMBIT commitment**, a high-risk intervention on one fighter or reactor sector. It should create a meaningful bluff with an explicit tradeoff. This mechanic is a design hypothesis, not shipped code, and requires paper prototype, adversarial balance simulation, FHE cost estimate, new versioned Solidity implementation, security review and testnet proof before being advertised as playable.
+The **once-per-match secret GAMBIT commitment** is now implemented in the experimental ArenaV4ConfidentialActivationResearch contract and has one controlled five-round Sepolia research validation. It remains **research-only, not production-approved or integrated as a released product feature**. Repeatable balance testing, live HCU measurement, fresh owner-controlled two-wallet acceptance, privacy review and independent adversarial review remain mandatory before production claims.
 
 ### What not to confuse
 
 - The current deterministic local 3v3 practice game is **cleartext** and can show per-lane tactical teaching.
-- The existing deployed `SquadGambit` contract computes **one encrypted 3v3 encounter** and publicly finalizes **aggregate reactor points** only. It does not support the full 5-round practice match or the proposed once-per-match GAMBIT commitment.
+- The deployed SquadGambit v2 contract computes **one encrypted 3v3 encounter** and publicly finalizes **aggregate reactor points** only. The separate Arena V4 research contract supports five rounds and the GAMBIT commitment, but that research deployment does not change the v2 protocol or establish production approval.
 - The earlier `SealedGambit` contract is a separate, smaller, one-plan protocol; it should not appear in production game onboarding.
+- A separate NeutralBlacksiteResearch contract has one terminal Sepolia research mission; the hosted BLACKSITE UI remains local cleartext training and no Commander rewards/ranking are issued from that research result.
 - Zama encrypted operations are asynchronous and constrained by network compute limits (HCU), ACLs and verified public decryption. The client must present honest pending states, never fake real-time certainty or per-fighter onchain reveals.
 - A verified deployment and green mock CI are not a signed two-wallet match.
 

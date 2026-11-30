@@ -5,15 +5,27 @@
 
 This specification implements the architecture phase of the [master scope](GAMBIT_MASTER_SCOPE.md). It describes the **target complete four-pillar game** and explicitly marks decisions that remain hypotheses. A spec or headless state contract is *not* a feature implementation. The repo's [status log](STATUS.md) and authentic receipts are the evidence source for actual completed work.
 
+## Implementation update — 30 November 2026
+
+The four pillar descriptions below are the original 21 November target baseline. Current evidence is:
+
+- **ARENA:** SquadGambit v2 Duel #1 is a completed encrypted 3v3 encounter (0:1); Arena v3 Match #1 is a completed five-round encrypted match (6:4); Arena V4 is a separate Sepolia research deployment with one controlled five-round encrypted match (27:0). These are three distinct protocol versions, not repeatability evidence or production acceptance. The V4 own-spent recovery UI remains an opt-in research path and still requires fresh owner-controlled two-wallet acceptance.
+- **TRAINING:** the local cleartext Tactical Academy and five-round local hotseat are playable; independent novice comprehension and saved mastery remain unverified.
+- **BLACKSITE:** the hosted four-glyph local training greybox remains cleartext. Separately, NeutralBlacksiteResearch mission #1 is deployed and terminally verified (BREACH, four attempts, score 35, heat 5). The newer BlacksiteMission FHE candidate remains mock-only/undeployed. Neither research result is integrated into Commander rewards or ranking.
+- **COMMANDER:** a local public identity (call sign and public wallet address) is now persisted; the read-only profile derives Arena v3 history/XP/achievements from authenticated receipts. V4/BLACKSITE progression, reward claims and a full indexed cross-session profile remain incomplete.
+
+The research deployments do not make the hosted app's encrypted Competitive Arena or encrypted BLACKSITE mode shipped UI. The exact deployed Arena V4 Solidity source is fingerprint-pinned; see [source fingerprint note](ARENA_V4_SOURCE_FINGERPRINT.md).
+
+
 ## 1. Design objectives and product boundary
 
 **Player fantasy:** command Scout, Guardian and Striker, secretly program conditional orders, anticipate an opponent's formation, control the reactor, attempt confidential BLACKSITE missions and grow a commander identity across real, verifiable achievements.
 
 **Product pillars:**
-- **ARENA:** flagship competitive tactical game. Target evolving multi-round confidential PVP; currently one authentic single-encounter Sepolia FHE match, one isolated **local FHE mock five-round contract**, and a [verified playable two-person **LOCAL CLEAR-TEXT hotseat**](ARENA_V3_HOTSEAT_ACCEPTANCE.md) exist. Neither new v3 milestone is live online PVP.
+- **ARENA:** flagship competitive tactical game. Target evolving multi-round confidential PVP; current evidence comprises one authentic SquadGambit v2 encounter, one Arena v3 five-round Sepolia FHE match, one separate Arena V4 five-round research match, and a [verified playable two-person **LOCAL CLEAR-TEXT hotseat**](ARENA_V3_HOTSEAT_ACCEPTANCE.md). These deployments are not yet repeatable production PVP.
 - **TRAINING:** first-use tutorial and complete five-round local Tactical Academy are implemented and verified by [real desktop/mobile five-round browser playthrough and 4/4 full CI](https://github.com/Iniwura/Gambit/actions/runs/44938866411). Independent novice comprehension and saved progression are unverified/unbuilt.
-- **BLACKSITE:** distinct limited-information codebreaking/infiltration missions. A responsive **playable four-glyph LOCAL TRAINING** greybox is verified; the confidential competitive mission, fair v2 puzzle economy and contract are not built.
-- **COMMANDER PROFILE:** persistent identity, verified history and earned achievements are the target. A non-persistent opt-in read-only **Commander Records** viewer is verified against actual Sepolia receipts; persistent identity, achievements and progression are not implemented.
+- **BLACKSITE:** distinct limited-information codebreaking/infiltration missions. A responsive **playable four-glyph LOCAL TRAINING** greybox is verified. A separate NeutralBlacksiteResearch mission #1 is deployed and terminally verified; the newer BlacksiteMission candidate, repeatable competitive loop and reward integration are not built.
+- **COMMANDER PROFILE:** persistent identity, verified history and earned achievements are the target. A local public call-sign/address identity and opt-in read-only **Commander Records** viewer are implemented; Arena v3 receipt-derived achievements exist, while V4/BLACKSITE history and full progression remain unimplemented.
 
 **Prohibition:** do not imply that displaying a scene, possessing a reducer, or passing mock/CI checks means the feature is live. All user-facing claims must distinguish `LOCAL CLEAR-TEXT`, `SIGNED SEPOLIA TRANSACTION`, `ONCHAIN VERIFIED` and `PLANNED`.
 

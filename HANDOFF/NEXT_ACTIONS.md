@@ -2,24 +2,26 @@
 
 ## Current checkpoint — 30 November 2026
 
-- Candidate: [`72463b7`](https://github.com/Iniwura/Gambit/commit/72463b7a4017972b5119aa5fdcb8a7883054581b), draft PR #5.
-- Latest quality run: [46406215168](https://github.com/Iniwura/Gambit/actions/runs/46406215168). Deterministic `379/379`, FHE mock `44/44`, Phaser typecheck/build passed; desktop/mobile browser suite was still running when recorded.
-- Read-only public preflight: [46406215004](https://github.com/Iniwura/Gambit/actions/runs/46406215004) passed. No contract write, wallet signature, deployment or live HCU measurement.
-- Arena V4 own-spent recovery code is implemented behind `VITE_GAMBIT_PRIVATE_RECOVERY=true`; this is not real owner acceptance. The Zama permit is one-day and contract-scoped, while the application asks to decrypt only the current participant's own handle.
-- Historical Arena V4 Match #1 is complete. A fresh active match is required for live private recovery and two-player acceptance. Any new match creation or game action requires separate explicit wallet approval.
-- Stage 1 remains OPEN; competition readiness remains NO-GO.
+- Candidate: [d777b13](https://github.com/Iniwura/Gambit/commit/d777b1328cdc20002ba1608272814e4aa2f73f90), draft PR #5.
+- Full quality run [46416901459](https://github.com/Iniwura/Gambit/actions/runs/46416901459): deterministic **392/392**, FHE mock **44/44**, TypeScript/production build passed, and read-only deployment checks passed. Desktop/mobile browser job was still running at the time this handoff was updated; do not claim 4/4 until it completes.
+- Public deployment preflight [46416901441](https://github.com/Iniwura/Gambit/actions/runs/46416901441) passed. GitHub Pages static preview [46416891613](https://github.com/Iniwura/Gambit/actions/runs/46416891613) deployed. Vercel remains subject to its build-rate-limit restriction.
+- Historical SquadGambit Duel #1 recovery [46414216827](https://github.com/Iniwura/Gambit/actions/runs/46414216827) passed 13 focused tests and was independently confirmed through ethPandaOps and Tenderly. Duel #1 is already finalized; do not replay it.
+- The current read-only SquadGambit deployment check confirms the pinned runtime and counters through two providers. The one-use Squad #1 invitation is already consumed; the quote script returns ALREADY_CONSUMED and sends no transaction.
+- Arena V4 own-spent recovery is implemented behind VITE_GAMBIT_PRIVATE_RECOVERY=true. The one-day Zama permit is contract-scoped, not cryptographically single-handle-scoped; the application requests only the current participant's own handle. SDK 3.8.0 unsigned compatibility probe passed with zero signatures, transactions or private decryptions.
+- The Solidity source file for the deployed Arena V4 contract must remain byte-for-byte identical to source commit a3a1df073a6881c8a08e74954b601b863f2b4969; comments affect Solidity metadata and the deployed runtime fingerprint. See [source fingerprint note](../docs/ARENA_V4_SOURCE_FINGERPRINT.md).
+- Stage 1 remains OPEN; competition readiness remains NO-GO. No owner wallet permit signature, private decryption, new V4 match or transaction has been performed in this continuation.
 
 ## First task for the incoming agent
 
-Finish the acceptance evidence, not cosmetic work:
-1. Confirm the latest browser job in quality run 46406215168 and inspect screenshots, console/network errors and every negative-path result. A job-level green status alone is not sufficient.
-2. Use two distinct owner-controlled Sepolia wallets and separate browser profiles. If no active Arena V4 match exists, create a fresh one only after the challenger explicitly reviews and approves the exact transaction; verify its receipt/state through both RPC providers.
-3. Before either participant seals, perform the private recovery ceremony separately for each owner. Verify exact signer, Sepolia chain, pinned verifier/contract and one-day scope in the wallet; reject any mismatch. The permit signature is not a transaction. Never read the opponent's handle or record plaintext.
-4. Have both players independently review and approve their own seal transactions, complete all five rounds, and reconcile every receipt and final state through two providers. Do not replay uncertain writes.
-5. Run cancellation/account-change/timeout/privacy negative cases, then conduct consented novice playtests and independent adversarial review. Record real evidence; do not substitute synthetic fixtures.
-6. Keep default signing disabled and BLACKSITE reward progression disabled until its own deployment and acceptance gates are met.
+1. Confirm browser job and screenshots in quality run 46416901459. Inspect desktop, mobile and tablet layouts, especially the mobile Arena Hotseat launcher label, console/network errors, and all negative-path checks. A job-level green status alone is not sufficient.
+2. After browser CI passes, perform the owner-controlled D1/D2 acceptance ceremony from docs/STAGE_1_PLAYER_ACCEPTANCE_PROTOCOL.md using two distinct owner-controlled Sepolia wallets and separate browser profiles. No wallet action is authorized by this handoff.
+3. For each player, review the exact one-day, contract-scoped Zama permit in the wallet; confirm signer, Sepolia chain, pinned contract and verifier. Reject any mismatch. The permit signature is not a transaction. Never decrypt the opponent's handle or record plaintext.
+4. Create a fresh Arena V4 match only after the challenger explicitly reviews and approves the exact transaction. Both players must independently approve their own seal transactions, complete all five rounds, and reconcile every receipt and final state through two providers. Never retry an uncertain write.
+5. Run account-change, cancellation, timeout, replay and privacy negative cases. Measure live HCU separately from EVM gas; mock gas is not HCU.
+6. Conduct consented novice playtests and independent adversarial technical/gameplay review. Record real evidence; do not substitute synthetic fixtures or the already-completed 27:0 match as a balance benchmark.
+7. Keep default signing disabled, BLACKSITE reward progression disabled, and R36 frozen until its asset provenance/licensing and functional gates are approved.
 
-This is the continuation point. Do not restart design/architecture from scratch, re-deploy the contracts, replay a completed match/mission, or merge R36 before its assets and licenses are audited.
+This is the continuation point. Do not restart architecture from scratch, redeploy contracts, replay a completed match/mission, or merge R36 before its assets and licenses are audited.
 
 ## Gate 0: re-establish source of truth
 - Fetch current branch HEAD, PR #5, open workflow runs and recent failed/superseded jobs.
