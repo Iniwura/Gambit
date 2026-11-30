@@ -14,6 +14,36 @@ This is the **append-only work history** for GAMBIT. Read it alongside
 
 **Locked build order:** full four-pillar architecture/game plan → complete responsive functional greybox → adversarial and player QA → **only then** final original graphics, animation and sound. No automatic wallet signatures or deployment.
 
+## 2026-11-30 — Commander public-history two-provider corroboration
+
+**IMPLEMENTED / NOT YET TESTED IN CI:** the Commander public profile now scans
+the approved Arena V3 deployment through both PublicNode and Tenderly, then
+fails closed unless the two independently verified history scans agree on the
+approved deployment, scan completeness, wallet and every canonical match
+record. Pagination/head metadata may differ; semantic match evidence may not.
+
+- Added `corroborateArenaV3Histories` to
+  [`src/profile/arena-v3-history.mjs`](../src/profile/arena-v3-history.mjs),
+  including private-brand checks so copied or fabricated JSON cannot enter the
+  profile reducer. The UI in [`src/profile/greybox.ts`](../src/profile/greybox.ts)
+  now destroys both read-only providers on close, cancellation and completion.
+- Added three adversarial tests in
+  [`tests/profile-history-corroboration.test.mjs`](../tests/profile-history-corroboration.test.mjs):
+  matching scans with different heads are accepted; disagreement,
+  unapproved authority, malformed commander identity and unbranded records are
+  rejected. Local targeted result: **3/3 new tests plus 14 related profile and
+  corroboration tests passed**. TypeScript typecheck and production build also
+  passed locally. CI/browser confirmation is pending for this revision.
+- This does **not** enable BLACKSITE XP, rank or achievements. The recorded
+  neutral Mission #1 remains research-only because the master scope requires a
+  separately approved mission receipt/deployment gate before verified
+  progression. No wallet, signer, transaction, RPC write or deployment was
+  used.
+
+**Next gate:** publish the small profile hardening commit through the existing
+draft PR path and obtain a fresh full CI run, including desktop/mobile browser
+regression, before treating this change as verified.
+
 ## 2026-11-24 — Sepolia deployment repricing diagnosis and corrected public preflight
 
 **Deployment still UNAUTHORIZED / feasibility pending.** [Run 45323952659](https://github.com/Iniwura/Gambit/actions/runs/45323952659) confirmed 26/26 FHE mock tests and the build/deterministic gates; the old 16,777,216-total-gas-capped estimate returned null from both RPCs. The prior uncapped 23,640,478-gas estimate must NOT be treated as inherently invalid.

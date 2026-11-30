@@ -149,6 +149,53 @@ async function verifyCreation(provider,log,head,wallet,signal){
 export function isVerifiedArenaV3HistoryRecord(value){return BRAND.has(value);}
 
 /**
+ * Require two independent read-only history scans to agree before a UI can
+ * present Commander totals. Provider heads may differ while a scan is in
+ * flight, so volatile pagination metadata is intentionally excluded. The
+ * canonical records, scan completeness and approved deployment identity are
+ * not negotiable; disagreement fails closed instead of choosing a winner.
+ */
+export function corroborateArenaV3Histories(histories){
+  fail(Array.isArray(histories)&&histories.length===2,
+    'exactly two history scans required');
+  const [first,second]=histories;
+  for(const history of histories){
+    fail(history&&history.authority==='APPROVED_ARENA_V3_CANONICAL'&&
+      history.chainId===PIN.chainId&&history.contractAddress===PIN.address&&
+      sameHash(history.runtimeHash,PIN.runtimeHash)&&
+      typeof history.commander==='string'&&/^0x[0-9a-f]{40}$/i.test(history.commander)&&
+      typeof history.fullHistoryObserved==='boolean'&&
+      Array.isArray(history.matches), 'history authority');
+    for(const record of history.matches){
+      fail(isVerifiedArenaV3HistoryRecord(record),'unverified history record');
+    }
+  }
+  const snapshot=history=>JSON.stringify({
+    chainId:history.chainId,
+    contractAddress:history.contractAddress.toLowerCase(),
+    runtimeHash:history.runtimeHash.toLowerCase(),
+    commander:history.commander.toLowerCase(),
+    fullHistoryObserved:history.fullHistoryObserved,
+    matches:history.matches.map(record=>({
+      matchId:record.matchId,
+      creationTransaction:record.creationTransaction.toLowerCase(),
+      creationBlock:record.creationBlock,
+      challenger:record.challenger.toLowerCase(),
+      defender:record.defender.toLowerCase(),
+      currentRound:record.currentRound,
+      status:record.status,
+      complete:record.complete,
+      abandoned:record.abandoned,
+      winner:record.winner,
+      cumulative:record.cumulative,
+      rounds:record.rounds
+    }))
+  });
+  fail(snapshot(first)===snapshot(second),'provider history disagreement');
+  return Object.freeze({...first,corroboratedProviders:2});
+}
+
+/**
  * Scan only the explicitly approved Arena v3 deployment. This is bounded and
  * read-only; an incomplete scan is never presented as a complete history.
  */

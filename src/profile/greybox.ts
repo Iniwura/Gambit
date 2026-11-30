@@ -2,7 +2,7 @@ import './greybox.css';
 import {JsonRpcProvider,getAddress} from 'ethers';
 import {createGameShell,transitionGameShell}
   from '../architecture/game-shell.mjs';
-import {loadApprovedArenaV3History}
+import {loadApprovedArenaV3History,corroborateArenaV3Histories}
   from './arena-v3-history.mjs';
 import {createCommanderIdentity,deriveCommanderProfile,
   loadCommanderIdentity,saveCommanderIdentity}
@@ -25,7 +25,10 @@ type PublicView={
   fullHistoryObserved:boolean,pagesScanned:number,candidatesChecked:number
 };
 type Loading={pagesScanned:number,candidatesChecked:number};
-const RPC='https://ethereum-sepolia-rpc.publicnode.com';
+const RPCS=Object.freeze([
+  'https://ethereum-sepolia-rpc.publicnode.com',
+  'https://gateway.tenderly.co/public/sepolia'
+]);
 const PIN=approvedArenaV3Deployment();
 function byId<T extends HTMLElement>(root:ParentNode,id:string):T{
   const element=root.querySelector<T>('#'+id);
@@ -60,9 +63,9 @@ export function mountCommanderPublicViewer():void{
         <button id="gambit-profile-close" type="button">RETURN TO ARENA</button>
       </header>
       <p>This viewer checks authentic GAMBIT match finalizations for one public
-        wallet address. It never connects or signs with a wallet. Only the
-        public call sign is stored locally; private plans and proof bytes are
-        never stored.</p>
+        wallet address through two independent read-only Sepolia RPC providers.
+        It never connects or signs with a wallet. Only the public call sign is
+        stored locally; private plans and proof bytes are never stored.</p>
       <form id="gambit-profile-form">
         <label for="gambit-profile-address">PUBLIC ETHEREUM ADDRESS</label>
         <input id="gambit-profile-address" type="text"
@@ -115,7 +118,7 @@ export function mountCommanderPublicViewer():void{
   let shell=createGameShell();
   let epoch=0;
   let controller:AbortController|null=null;
-  let provider:JsonRpcProvider|null=null;
+  let providers:JsonRpcProvider[]=[];
   let focusBefore:HTMLElement|null=null;
   let priorInert:Array<{element:HTMLElement,inert:boolean}>=[];
   const setPhase=(phase:string,message:string)=>{
@@ -134,8 +137,8 @@ export function mountCommanderPublicViewer():void{
     epoch++;
     controller?.abort();
     controller=null;
-    provider?.destroy();
-    provider=null;
+    for(const provider of providers)provider.destroy();
+    providers=[];
     submit.disabled=false;
   }
   function close(){
@@ -189,8 +192,8 @@ export function mountCommanderPublicViewer():void{
     setText(backdrop,'gambit-profile-draws',String(profile.draws));
     setText(backdrop,'gambit-profile-scan-status',
       (view.fullHistoryObserved?
-       'Complete scan of this RPC’s confirmed deployment logs.':
-       'PARTIAL scan only. More older/newer matches may exist.')+
+       'Complete scan corroborated by two independent RPC providers.':
+       'PARTIAL scan only, corroborated across two RPC providers. More older/newer matches may exist.')+
        ' '+view.pagesScanned+' pages scanned; '+view.candidatesChecked+
        ' Arena v3 match candidates independently verified.');
     setText(backdrop,'gambit-profile-progression',
@@ -231,24 +234,27 @@ export function mountCommanderPublicViewer():void{
     const myEpoch=epoch;
     const signalController=new AbortController();
     controller=signalController;
-    provider=new JsonRpcProvider(RPC,PIN.chainId,{staticNetwork:true});
-    const readProvider=provider;
+    providers=RPCS.map(rpc=>new JsonRpcProvider(rpc,PIN.chainId,
+      {staticNetwork:true}));
     submit.disabled=true;
-    setPhase('loading','Checking the approved contract and canonical Sepolia logs…');
+    setPhase('loading','Checking the approved contract and canonical Sepolia logs across two RPC providers…');
     try{
       const saved=loadCommanderIdentity(localStorage,wallet);
       if(!callSign.value&&saved)callSign.value=saved.callSign;
       const identity=createCommanderIdentity(wallet,{callSign:callSign.value||saved?.callSign});
       try{saveCommanderIdentity(localStorage,identity);}catch{/* storage is optional */}
-      const view=await loadApprovedArenaV3History(readProvider,wallet,{
-        signal:signalController.signal,maxPages:12,
-        onProgress:(progress:Loading)=>{
-          if(epoch!==myEpoch||backdrop.hidden)return;
-          setText(backdrop,'gambit-profile-status',
-            'Read-only scan: '+progress.pagesScanned+' pages · '+
-            progress.candidatesChecked+' Arena v3 candidates checked.');
-        }
-      }) as PublicView;
+      const views=await Promise.all(providers.map((readProvider,index)=>
+        loadApprovedArenaV3History(readProvider,wallet,{
+          signal:signalController.signal,maxPages:12,
+          onProgress:(progress:Loading)=>{
+            if(epoch!==myEpoch||backdrop.hidden)return;
+            setText(backdrop,'gambit-profile-status',
+              'Read-only scan '+(index+1)+'/2: '+progress.pagesScanned+
+              ' pages · '+progress.candidatesChecked+
+              ' Arena v3 candidates checked.');
+          }
+        }) as Promise<PublicView>));
+      const view=corroborateArenaV3Histories(views) as PublicView;
       if(epoch!==myEpoch||backdrop.hidden)return;
       const profile=deriveCommanderProfile(identity,view);
       display(view,profile);
@@ -264,9 +270,9 @@ export function mountCommanderPublicViewer():void{
       if(epoch===myEpoch){
         submit.disabled=false;
         controller=null;
-        provider=null;
+        for(const provider of providers)provider.destroy();
+        providers=[];
       }
-      readProvider.destroy();
     }
   }
   form.addEventListener('submit',event=>{
