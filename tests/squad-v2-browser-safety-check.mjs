@@ -180,6 +180,10 @@ try{
   for(const id of ['#gambit-blacksite-mobile-open','#gambit-profile-mobile-open',
     '#gambit-training-mobile-open','#gambit-arena-hotseat-mobile-open'])
     assert.equal(await wrongNetwork.locator(id).isVisible(),true,id+' must be in the mobile command deck');
+  assert.equal(await wrongNetwork.locator('#gambit-arena-hotseat-mobile-open').textContent(),
+    'ARENA · LOCAL HOTSEAT','mobile hotseat launcher must retain its visible label');
+  assert.equal(await wrongNetwork.locator('#gambit-arena-hotseat-mobile-open').getAttribute('aria-haspopup'),
+    'dialog','mobile hotseat launcher must retain dialog semantics');
 
   assert.equal(await wrongNetwork.locator('#gambit-squad-launch').isVisible(),false,
     'mobile game view must never be covered by a fixed wallet lab button');
