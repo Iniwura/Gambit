@@ -3,7 +3,14 @@
 ## Handoff
 A complete project transfer pack is maintained in [HANDOFF/README.md](../HANDOFF/README.md). It covers current status, architecture, design references, asset provenance, agent/toolchain setup, safe environment setup and next acceptance gates. The handoff is a snapshot; re-check current CI/branch state before relying on it.
 
-Updated 2026-11-25. Engineering work is in **draft PR #5** (`build/verified-first-slice`), not merged to main.
+Updated 2026-11-30. Engineering work is in **draft PR #5** (`build/verified-first-slice`), not merged to main.
+
+## Latest continuation checkpoint — 30 November 2026
+
+Candidate head: [`72463b7`](https://github.com/Iniwura/Gambit/commit/72463b7a4017972b5119aa5fdcb8a7883054581b). The current quality run [46406215168](https://github.com/Iniwura/Gambit/actions/runs/46406215168) has passed deterministic tests (`379/379`), FHE mock tests (`44/44`), and Phaser typecheck/build; its desktop/mobile browser job was still running at this checkpoint. The read-only public deployment preflight [46406215004](https://github.com/Iniwura/Gambit/actions/runs/46406215004) passed. Rules checks and static preview also passed on this head. Architecture-contract workflow was skipped by path filtering and is not claimed as passed.
+
+Arena V4 private own-spent recovery is now implemented behind the separate `VITE_GAMBIT_PRIVATE_RECOVERY=true` research opt-in. The permit review pins Ethereum Sepolia chain `11155111`, the exact Arena V4 contract and Zama decryption verifier, reconstructs the SDK EIP-712 payload, and explicitly discloses that the one-day permit is contract-scoped rather than single-handle-scoped. Private operations have bounded timeouts/cancellation and one-handle/one-operation isolation. These are code and synthetic-test results, **not** owner-wallet acceptance: no real permit signature, private decryption, transaction, or fresh Arena V4 match has been performed. Stage 1 remains OPEN and competition readiness remains NO-GO until owner-controlled two-wallet gameplay, privacy review and human acceptance are complete.
+
 
 ## Current verified snapshot - Arena v3 Match #1 and four-pillar progress
 

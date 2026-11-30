@@ -1,13 +1,23 @@
 # Next actions — ordered execution plan
 
+## Current checkpoint — 30 November 2026
+
+- Candidate: [`72463b7`](https://github.com/Iniwura/Gambit/commit/72463b7a4017972b5119aa5fdcb8a7883054581b), draft PR #5.
+- Latest quality run: [46406215168](https://github.com/Iniwura/Gambit/actions/runs/46406215168). Deterministic `379/379`, FHE mock `44/44`, Phaser typecheck/build passed; desktop/mobile browser suite was still running when recorded.
+- Read-only public preflight: [46406215004](https://github.com/Iniwura/Gambit/actions/runs/46406215004) passed. No contract write, wallet signature, deployment or live HCU measurement.
+- Arena V4 own-spent recovery code is implemented behind `VITE_GAMBIT_PRIVATE_RECOVERY=true`; this is not real owner acceptance. The Zama permit is one-day and contract-scoped, while the application asks to decrypt only the current participant's own handle.
+- Historical Arena V4 Match #1 is complete. A fresh active match is required for live private recovery and two-player acceptance. Any new match creation or game action requires separate explicit wallet approval.
+- Stage 1 remains OPEN; competition readiness remains NO-GO.
+
 ## First task for the incoming agent
 
-After Gate 0, the first engineering assignment is a **read-only boundary audit of the confidential gameplay integration**, not graphics or more general documentation:
-1. Inspect the Arena V4 and neutral BLACKSITE controller, preparation, transaction-intent, durable journal, receipt-recovery and public-reader modules; inspect the exact ABIs/runtime pins and compare each action against the deployed contracts.
-2. Map the full state machine for create/open → prepare/encrypt → exact review → one explicit wallet dispatch → canonical receipt → authenticated current state. Identify every missing state and negative path.
-3. Prioritize the documented missing Arena V4 browser-side own-spent private-state recovery. It must use participant-authorized decryption, never expose plaintext to the public UI, never read the opponent's private handle and fail closed on mismatch.
-4. Add tests for the missing cases and run the exact full CI. Do not enable default signing. Real wallet acceptance remains an owner-controlled session, not a synthetic test.
-5. Only after this boundary is proven should the incoming agent arrange real wallet acceptance and independent novice playtests.
+Finish the acceptance evidence, not cosmetic work:
+1. Confirm the latest browser job in quality run 46406215168 and inspect screenshots, console/network errors and every negative-path result. A job-level green status alone is not sufficient.
+2. Use two distinct owner-controlled Sepolia wallets and separate browser profiles. If no active Arena V4 match exists, create a fresh one only after the challenger explicitly reviews and approves the exact transaction; verify its receipt/state through both RPC providers.
+3. Before either participant seals, perform the private recovery ceremony separately for each owner. Verify exact signer, Sepolia chain, pinned verifier/contract and one-day scope in the wallet; reject any mismatch. The permit signature is not a transaction. Never read the opponent's handle or record plaintext.
+4. Have both players independently review and approve their own seal transactions, complete all five rounds, and reconcile every receipt and final state through two providers. Do not replay uncertain writes.
+5. Run cancellation/account-change/timeout/privacy negative cases, then conduct consented novice playtests and independent adversarial review. Record real evidence; do not substitute synthetic fixtures.
+6. Keep default signing disabled and BLACKSITE reward progression disabled until its own deployment and acceptance gates are met.
 
 This is the continuation point. Do not restart design/architecture from scratch, re-deploy the contracts, replay a completed match/mission, or merge R36 before its assets and licenses are audited.
 
