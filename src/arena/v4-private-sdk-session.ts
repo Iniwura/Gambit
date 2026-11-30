@@ -10,7 +10,7 @@ import {createConfig} from '@zama-fhe/sdk/ethers';
 import {web} from '@zama-fhe/sdk/web';
 import {sepolia} from '@zama-fhe/sdk/chains';
 import {arenaV4ReadOnlyWallet,readArenaV4SelectedAccount} from './v4-fhe-preparation.mjs';
-import {createPrivateRecoveryStorage,reviewArenaV4PrivatePermit,verifyArenaV4PrivatePermitSignature} from './v4-private-permit.mjs';
+import {ARENA_V4_PRIVATE_RECOVERY_CONTRACT,createPrivateRecoveryStorage,reviewArenaV4PrivatePermit,verifyArenaV4PrivatePermitSignature} from './v4-private-permit.mjs';
 import type {ArenaWallet} from './sdk-session';
 import {awaitPrivateOperation} from './private-operation-boundary.mjs';
 
@@ -27,6 +27,7 @@ type Options={wallet:ArenaWallet,expectedActor:string,contract:string,signal?:Ab
  */
 export function createArenaV4PrivateDecryptor({wallet,expectedActor,contract,signal,authorizePermit}:Options){
   const actor=getAddress(expectedActor) as Hex, target=getAddress(contract) as Hex;
+  if(target!==ARENA_V4_PRIVATE_RECOVERY_CONTRACT)throw Error('ARENA_V4_PRIVATE_SESSION wrong pinned contract');
   let used=false;
   async function checkAccount(){
     const selected=await awaitPrivateOperation(

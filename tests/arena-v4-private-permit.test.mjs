@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Wallet,TypedDataEncoder} from 'ethers';
-import {createPrivateRecoveryStorage,reviewArenaV4PrivatePermit,verifyArenaV4PrivatePermitSignature} from '../src/arena/v4-private-permit.mjs';
+import {ARENA_V4_PRIVATE_RECOVERY_CONTRACT,ARENA_V4_DECRYPTION_VERIFIER,createPrivateRecoveryStorage,reviewArenaV4PrivatePermit,verifyArenaV4PrivatePermitSignature} from '../src/arena/v4-private-permit.mjs';
 
-const C='0x'+'1'.repeat(40),V='0x'+'2'.repeat(40),R='0x'+'3'.repeat(40);
+const C=ARENA_V4_PRIVATE_RECOVERY_CONTRACT,V=ARENA_V4_DECRYPTION_VERIFIER,R='0x'+'3'.repeat(40);
 const now=1700000000,primary='UserDecryptRequestVerification';
 const actor=Wallet.createRandom();
 function fixture(){
@@ -42,7 +42,7 @@ test('reject mismatched actor, version, chain, domain and verifier before any si
   f=>{f.prepared.signerAddress=R;},f=>{f.prepared.version=2;},
   f=>{f.prepared.eip712.domain.chainId='1';},f=>{f.prepared.eip712.domain.name='Permit';},
   f=>{f.prepared.eip712.domain.version='2';},f=>{f.prepared.eip712.domain.verifyingContract=R;},
-  f=>{f.prepared.eip712.domain.salt='0x00';}
+  f=>{f.prepared.eip712.domain.salt='0x00';},f=>{f.verifier=R;},f=>{f.contract=R;}
  ]){const f=fixture();mutate(f);assert.throws(()=>reviewArenaV4PrivatePermit(f));}
 });
 test('reject widened contract, delegated or structurally changed typed data',()=>{

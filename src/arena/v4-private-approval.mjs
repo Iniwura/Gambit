@@ -4,7 +4,7 @@
  */
 import {getAddress} from 'ethers';
 import {readArenaV4SelectedAccount} from './v4-fhe-preparation.mjs';
-import {reviewArenaV4PrivatePermit,verifyArenaV4PrivatePermitSignature} from './v4-private-permit.mjs';
+import {ARENA_V4_PRIVATE_RECOVERY_CONTRACT,ARENA_V4_DECRYPTION_VERIFIER,reviewArenaV4PrivatePermit,verifyArenaV4PrivatePermitSignature} from './v4-private-permit.mjs';
 const check=(ok,label)=>{if(!ok)throw Error('ARENA_V4_PRIVATE_APPROVAL '+label);};
 export const arenaV4PrivateActivationAvailable=ownSpent=>ownSpent===false;
 
@@ -13,7 +13,8 @@ export function arenaV4PermitConsentText(review){
  const payload=JSON.parse(review?.json??'null');
  const message=payload?.message,domain=payload?.domain;
  check(payload?.primaryType==='UserDecryptRequestVerification'&&
-  Number(domain?.chainId)===11155111&&getAddress(domain?.verifyingContract)===getAddress(review.verifier)&&
+  Number(domain?.chainId)===11155111&&getAddress(review.contract)===ARENA_V4_PRIVATE_RECOVERY_CONTRACT&&
+  getAddress(review.verifier)===ARENA_V4_DECRYPTION_VERIFIER&&getAddress(domain?.verifyingContract)===ARENA_V4_DECRYPTION_VERIFIER&&
   Array.isArray(message?.contractAddresses)&&message.contractAddresses.length===1&&
   getAddress(message.contractAddresses[0])===getAddress(review.contract),'permit consent summary mismatch');
  const start=Number(message.startTimestamp),days=Number(message.durationDays);
@@ -40,7 +41,9 @@ export function arenaV4PermitConsentText(review){
 
 export async function authorizeReviewedArenaV4Permit({wallet,review,expectedActor,expectedContract,signal,isCurrent,confirmReview}){
  const actor=getAddress(expectedActor),contract=getAddress(expectedContract);
- check(review?.actor===actor&&review.contract===contract&&review.durationDays===1,'review scope mismatch');
+ check(review?.actor===actor&&review.contract===contract&&contract===ARENA_V4_PRIVATE_RECOVERY_CONTRACT&&
+  review.durationDays===1,'review scope mismatch');
+ check(getAddress(review.verifier)===ARENA_V4_DECRYPTION_VERIFIER,'wrong pinned Zama verifier');
  check(typeof isCurrent==='function'&&typeof confirmReview==='function','review controls missing');
  const guard=()=>check(!signal?.aborted&&isCurrent(),'review no longer current');
  const fresh=()=>{

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Wallet} from 'ethers';
-import {reviewArenaV4PrivatePermit} from '../src/arena/v4-private-permit.mjs';
+import {ARENA_V4_PRIVATE_RECOVERY_CONTRACT,ARENA_V4_DECRYPTION_VERIFIER,reviewArenaV4PrivatePermit} from '../src/arena/v4-private-permit.mjs';
 import {authorizeReviewedArenaV4Permit,arenaV4PrivateActivationAvailable,arenaV4PermitConsentText} from '../src/arena/v4-private-approval.mjs';
-const C='0x'+'1'.repeat(40),V='0x'+'2'.repeat(40),OTHER='0x'+'3'.repeat(40),signer=Wallet.createRandom();
+const C=ARENA_V4_PRIVATE_RECOVERY_CONTRACT,V=ARENA_V4_DECRYPTION_VERIFIER,OTHER='0x'+'3'.repeat(40),signer=Wallet.createRandom();
 function fixture(){
  const now=Math.floor(Date.now()/1000),primary='UserDecryptRequestVerification';
  const fields=[{name:'publicKey',type:'bytes'},{name:'contractAddresses',type:'address[]'},{name:'startTimestamp',type:'uint256'},{name:'durationDays',type:'uint256'},{name:'extraData',type:'bytes'}];
@@ -35,6 +35,8 @@ test('declined, stale, wrong account, chain or contract never sign',async()=>{
  for(const change of [
   ({f})=>{f.approved=false;},({f})=>{f.current=false;},({f})=>{f.actor=OTHER;},
   ({f})=>{f.chain='0x1';},({args})=>{args.expectedContract=OTHER;},
+  ({args})=>{args.review={...args.review,verifier:OTHER};},
+  ({args})=>{const p=JSON.parse(args.review.json);p.domain.verifyingContract=OTHER;args.review={...args.review,verifier:OTHER,json:JSON.stringify(p)};},
   ({args})=>{const p=JSON.parse(args.review.json);p.message.startTimestamp='1';args.review={...args.review,json:JSON.stringify(p)};}
  ]){
   const c=fixture();change(c);await assert.rejects(authorizeReviewedArenaV4Permit(c.args));
@@ -56,6 +58,6 @@ test('permit consent summary states exact signer, chain, verifier, contract-wide
  const {args}=fixture();const text=arenaV4PermitConsentText(args.review);assert.ok(text.includes('\n'));
  for(const part of ['Ethereum Sepolia (chain 11155111)',args.review.actor,args.review.verifier,
   args.review.contract,'NOT single-handle scoped','one encrypted GAMBIT spent-state handle',
-  'one day','EIP-712 signature only','no gas','no on-chain transaction'])
+  'one day','EIP-712 signature only','no gas','not an on-chain transaction'])
   assert.ok(text.includes(part),'missing consent disclosure: '+part);
 });
