@@ -93,6 +93,7 @@ export function mountCommanderPublicViewer():void{
           <div><span>DRAWS</span><strong id="gambit-profile-draws">0</strong></div>
         </div>
         <p id="gambit-profile-progression"></p>
+        <p id="gambit-profile-statistics"></p>
         <h2>ARENA ACHIEVEMENTS</h2>
         <ul id="gambit-profile-achievements"></ul>
         <h2>AUTHENTICATED FINALIZATIONS</h2>
@@ -131,6 +132,7 @@ export function mountCommanderPublicViewer():void{
     history.replaceChildren();
     byId<HTMLElement>(backdrop,'gambit-profile-achievements').replaceChildren();
     setText(backdrop,'gambit-profile-progression','');
+    setText(backdrop,'gambit-profile-statistics','');
     setText(backdrop,'gambit-profile-scan-status','');
     setPhase('ready','Enter a public address to begin a read-only lookup.');
   }
@@ -199,6 +201,12 @@ export function mountCommanderPublicViewer():void{
        ' Arena v3 match candidates independently verified.');
     setText(backdrop,'gambit-profile-progression',
       'COMMANDER LEVEL '+profile.level+' / '+profile.xp+' VERIFIED XP');
+    setText(backdrop,'gambit-profile-statistics',
+      'ROUNDS '+profile.statistics.roundsPlayed+' · '+profile.statistics.roundsWon+
+      'W / '+profile.statistics.roundsLost+'L / '+profile.statistics.roundsDrawn+'D · '+
+      'MATCH WIN RATE '+profile.winRatePercent+'% · PRESSURE '+
+      profile.statistics.pressureFor+' : '+profile.statistics.pressureAgainst+
+      ' · BEST MARGIN '+profile.statistics.bestMargin);
     const achievements=byId<HTMLUListElement>(backdrop,'gambit-profile-achievements');
     achievements.replaceChildren(...profile.achievements.map(item=>{
       const li=document.createElement('li');
