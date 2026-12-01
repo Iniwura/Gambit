@@ -3,10 +3,13 @@
  * private tactical state. The current page's unrelated query and fragment
  * are discarded before the public link is created.
  */
-const ID=/^[1-9][0-9]{0,77}$/;
+// The browser reader and numeric controls intentionally use safe integers.
+// Reject wider uint256 IDs here instead of creating a link the UI cannot read
+// without rounding it through Number().
+const ID=/^[1-9][0-9]{0,15}$/;
 
 function positiveId(value){
-  if(typeof value!=='bigint'||value<=0n||value>=(1n<<256n))
+  if(typeof value!=='bigint'||value<=0n||value>BigInt(Number.MAX_SAFE_INTEGER))
     throw Error('Arena V4 link requires a positive onchain match ID.');
   return value;
 }
@@ -31,5 +34,5 @@ export function parseArenaV4MatchLink(currentUrl){
   const url=safeUrl(currentUrl);
   const raw=url.searchParams.get('arena');
   if(!raw||!ID.test(raw))return null;
-  return BigInt(raw);
+  try{return positiveId(BigInt(raw));}catch{return null;}
 }

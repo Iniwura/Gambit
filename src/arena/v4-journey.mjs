@@ -41,10 +41,15 @@ export function arenaV4Journey(view,actor,recordEntered=false){
       'SETTLE',{nextAction:view.status==='EXPIRED_INCOMPLETE_NOT_CLOSED'?'EXPIRE_INCOMPLETE':view.status==='RECOVERY_EXPIRED_NOT_CLOSED'?'ABORT_UNSETTLED':null,terminal:view.status!=='EXPIRED_INCOMPLETE_NOT_CLOSED'&&view.status!=='RECOVERY_EXPIRED_NOT_CLOSED'});
   const round=view.rounds?.at(-1);
   if(!round)return result('RECOVERY','State unavailable','Refresh the public match before continuing.','INVITE');
-  if(view.status==='WAITING_FOR_OPPONENT'&&round[side+'Sealed'])
-    return result('WAIT','Opponent is planning',
-      'Your encrypted order is locked. Refresh to observe public commitment state; do not resubmit.',
-      'LOCK',{waiting:true});
+  if(view.status==='WAITING_FOR_OPPONENT'){
+    if(round[side+'Sealed'])
+      return result('WAIT','Opponent is planning',
+        'Your encrypted order is locked. Refresh to observe public commitment state; do not resubmit.',
+        'LOCK',{waiting:true});
+    return result('PLAN','Opponent committed — plan the round',
+      'The opponent commitment is public, but their tactics remain confidential. Choose your three private fighter orders and formation.',
+      'PLAN',{nextAction:'SEAL_ROUND'});
+  }
   if(view.status==='WAITING_FOR_BOTH')return result('PLAN','Plan the current round',
     'Choose three private fighter orders and a formation, then review the exact encrypted action.',
     'PLAN',{nextAction:'SEAL_ROUND'});

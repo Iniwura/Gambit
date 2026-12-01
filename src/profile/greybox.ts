@@ -96,7 +96,7 @@ export function mountCommanderPublicViewer():void{
         <p id="gambit-profile-statistics"></p>
         <h2>ARENA ACHIEVEMENTS</h2>
         <ul id="gambit-profile-achievements"></ul>
-        <h2>AUTHENTICATED FINALIZATIONS</h2>
+        <h2>AUTHENTICATED ARENA HISTORY</h2>
         <ol id="gambit-profile-history"></ol>
         <p id="gambit-profile-empty" hidden>No matching finalized matches found
           in the confirmed log range scanned by this RPC.</p>

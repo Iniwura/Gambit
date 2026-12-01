@@ -9,7 +9,9 @@ function safeUrl(value){
   return url;
 }
 function missionId(value){
-  if(typeof value!=='bigint'||value<1n||value>2n**256n-1n)
+  // The current browser reader and numeric mission control are safe-integer
+  // based. Refuse a link that would later be rounded through Number().
+  if(typeof value!=='bigint'||value<1n||value>BigInt(Number.MAX_SAFE_INTEGER))
     throw Error('BLACKSITE_LINK_INVALID_MISSION');
   return value;
 }
@@ -20,6 +22,6 @@ export function neutralBlacksiteMissionLink(currentUrl,id){
 export function parseNeutralBlacksiteMissionLink(currentUrl){
   let url;try{url=safeUrl(currentUrl);}catch{return null;}
   const raw=url.searchParams.get('mission');
-  if(!raw||!/^[1-9][0-9]*$/.test(raw))return null;
+  if(!raw||!/^[1-9][0-9]{0,15}$/.test(raw))return null;
   try{return missionId(BigInt(raw));}catch{return null;}
 }

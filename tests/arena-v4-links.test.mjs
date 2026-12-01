@@ -20,7 +20,9 @@ test('Arena V4 links reject credentials, unsafe URLs and invalid IDs',()=>{
     'https://user:password@example.test/game',
     'not-a-url'
   ])assert.throws(()=>arenaV4MatchLink(url,1n));
+  assert.throws(()=>arenaV4MatchLink('https://example.test/game',9007199254740992n));
   assert.equal(parseArenaV4MatchLink('https://example.test/game?arena=0'),null);
   assert.equal(parseArenaV4MatchLink('https://example.test/game?arena=1e3'),null);
+  assert.equal(parseArenaV4MatchLink('https://example.test/game?arena=9007199254740992'),null);
   assert.equal(parseArenaV4MatchLink('https://example.test/game?arena=42&proof=secret'),42n);
 });

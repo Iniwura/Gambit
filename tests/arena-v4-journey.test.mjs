@@ -23,6 +23,9 @@ test('public match link entry asks for a read before planning',()=>{
 
 test('invited commander sees plan, wait, settle and verify states',()=>{
   assert.equal(arenaV4Journey(view('WAITING_FOR_BOTH'),A).state,'PLAN');
+  const opponentCommitted=arenaV4Journey(view('WAITING_FOR_OPPONENT',{challengerSealed:false,defenderSealed:true}),A);
+  assert.equal(opponentCommitted.state,'PLAN');
+  assert.equal(opponentCommitted.nextAction,'SEAL_ROUND');
   const waiting=arenaV4Journey(view('WAITING_FOR_OPPONENT',{challengerSealed:true,defenderSealed:false}),A);
   assert.equal(waiting.state,'WAIT');
   assert.equal(waiting.steps.find(step=>step.id==='LOCK').state,'waiting');
