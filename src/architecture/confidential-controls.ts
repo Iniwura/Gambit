@@ -352,7 +352,7 @@ function mount(mode:Mode){
     if(JSON.stringify(results[0])!==JSON.stringify(results[1]))throw Error('Provider disagreement');
      const verified=results[0];if(replacement)j.clearReplacement(verified);else j.clearReconciled(verified);
      let refreshed=false;
-     if(p.mode===mode){if('id' in verified&&verified.id)record.value=String(verified.id);clearReview();clearView();if('id' in verified&&verified.id){await readState(signal,epoch);refreshed=true;}}
+     if(p.mode===mode){if('id' in verified&&verified.id)record.value=String(verified.id);clearReview();clearView();if('id' in verified&&verified.id){try{await readState(signal,epoch);refreshed=true;}catch{renderJourney();}}}
      if(refreshed)renderJourney();
      report(verified.state==='CONFIRMED_SAME_INTENT_REPLACEMENT'?'Both providers confirmed the same reviewed action through a wallet speed-up. Read current state before another action.':verified.state==='CONFIRMED_SAME_INTENT_REPLACEMENT_REVERTED'?'Both providers confirmed the reviewed speed-up reverted. Read current state before another action.':verified.state==='CONFIRMED_REPLACEMENT'?'Both providers confirmed a different transaction consumed the reserved nonce. Read current game state before another action.':verified.state==='CONFIRMED_REVERTED'?'Both providers confirmed the transaction reverted. Read current state before another action.':'Both providers reconciled the receipt. Read current state before another action.');
    }finally{readers.forEach(reader=>reader.destroy());}
