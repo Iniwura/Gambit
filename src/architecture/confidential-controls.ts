@@ -13,6 +13,10 @@ import {prepareConfidentialAction} from './confidential-action-controller.mjs';
 import {RESEARCH_DEBRIEF_PINS,RESEARCH_DEBRIEF_RPC} from './research-debrief.mjs';
 import {createConfidentialExecution,reconcileConfidentialAction,reconcileConfidentialReplacement} from '../chain/confidential-execution.mjs';
 import {createConfidentialBrowserJournal,createConfidentialBrowserLock} from '../chain/confidential-browser-journal.mjs';
+import {arenaV4MatchLink,parseArenaV4MatchLink} from '../arena/v4-links.mjs';
+import {arenaV4Journey} from '../arena/v4-journey.mjs';
+import {neutralBlacksiteMissionLink,parseNeutralBlacksiteMissionLink} from '../blacksite/neutral-links.mjs';
+import {neutralBlacksiteJourney} from '../blacksite/neutral-journey.mjs';
 type Mode='arena'|'blacksite';
 type Wallet={request:(args:{method:string,params?:unknown})=>Promise<unknown>,on?:(event:string,fn:()=>void)=>unknown,removeListener?:(event:string,fn:()=>void)=>unknown};
 type Prepared=Awaited<ReturnType<typeof prepareConfidentialAction>>;
@@ -29,7 +33,81 @@ const SIGNING_ENABLED=import.meta.env.VITE_GAMBIT_CONFIDENTIAL_WRITES==='true';
 // A separate local research opt-in. The default release never signs permits.
 const PRIVATE_RECOVERY_ENABLED=import.meta.env.VITE_GAMBIT_PRIVATE_RECOVERY==='true';
 export function mountConfidentialControls(){
+ mountArenaConfidentialLauncher();
+ mountBlacksiteConfidentialLauncher();
  for(const mode of ['arena','blacksite'] as const)mount(mode);
+}
+function mountArenaConfidentialLauncher(){
+ if(document.getElementById('gambit-arena-confidential-open'))return;
+ const existing=document.getElementById('gambit-arena-hotseat-open') as HTMLButtonElement|null;
+ if(!existing)return;
+ const launch=document.createElement('button');
+ launch.id='gambit-arena-confidential-open';
+ launch.type='button';
+ launch.textContent='ARENA · CONFIDENTIAL RESEARCH';
+ launch.setAttribute('aria-haspopup','dialog');
+ launch.setAttribute('aria-controls','gambit-arena-hotseat-confidential');
+ launch.setAttribute('aria-expanded','false');
+ const mobile=launch.cloneNode(true) as HTMLButtonElement;
+ mobile.id='gambit-arena-confidential-mobile-open';
+ mobile.textContent='ARENA · CONFIDENTIAL RESEARCH';
+ const reveal=()=>{
+  existing.click();
+  launch.setAttribute('aria-expanded','true');mobile.setAttribute('aria-expanded','true');
+  window.setTimeout(()=>{
+   const panel=document.getElementById('gambit-arena-hotseat-confidential') as HTMLDetailsElement|null;
+   if(!panel)return;
+   panel.open=true;
+   panel.scrollIntoView({block:'start',behavior:'smooth'});
+   panel.querySelector<HTMLElement>('summary')?.focus();
+  },0);
+ };
+ launch.addEventListener('click',reveal);
+ mobile.addEventListener('click',reveal);
+ document.body.append(launch);
+ const overlay=document.getElementById('gambit-arena-hotseat-overlay');
+ if(overlay)new MutationObserver(()=>{
+  const expanded=String(!overlay.hidden);launch.setAttribute('aria-expanded',expanded);mobile.setAttribute('aria-expanded',expanded);
+ }).observe(overlay,{attributes:true,attributeFilter:['hidden']});
+ const anchor=document.getElementById('gambit-arena-hotseat-mobile-open') ??
+   document.querySelector('#gambit-mobile-deck .gambit-mobile-head');
+ anchor?.after(mobile);
+}
+function mountBlacksiteConfidentialLauncher(){
+ if(document.getElementById('gambit-blacksite-confidential-open'))return;
+ const existing=document.getElementById('gambit-blacksite-open') as HTMLButtonElement|null;
+ if(!existing)return;
+ const launch=document.createElement('button');
+ launch.id='gambit-blacksite-confidential-open';
+ launch.type='button';
+ launch.textContent='BLACKSITE · CONFIDENTIAL RESEARCH';
+ launch.setAttribute('aria-haspopup','dialog');
+ launch.setAttribute('aria-controls','gambit-blacksite-confidential');
+ launch.setAttribute('aria-expanded','false');
+ const mobile=launch.cloneNode(true) as HTMLButtonElement;
+ mobile.id='gambit-blacksite-confidential-mobile-open';
+ mobile.textContent='BLACKSITE · CONFIDENTIAL RESEARCH';
+ const reveal=()=>{
+  existing.click();
+  launch.setAttribute('aria-expanded','true');mobile.setAttribute('aria-expanded','true');
+  window.setTimeout(()=>{
+   const panel=document.getElementById('gambit-blacksite-confidential') as HTMLDetailsElement|null;
+   if(!panel)return;
+   panel.open=true;
+   panel.scrollIntoView({block:'start',behavior:'smooth'});
+   panel.querySelector<HTMLElement>('summary')?.focus();
+  },0);
+ };
+ launch.addEventListener('click',reveal);
+ mobile.addEventListener('click',reveal);
+ document.body.append(launch);
+ const overlay=document.getElementById('gambit-blacksite-overlay');
+ if(overlay)new MutationObserver(()=>{
+  const expanded=String(!overlay.hidden);launch.setAttribute('aria-expanded',expanded);mobile.setAttribute('aria-expanded',expanded);
+ }).observe(overlay,{attributes:true,attributeFilter:['hidden']});
+ const anchor=document.getElementById('gambit-blacksite-mobile-open') ??
+   document.querySelector('#gambit-mobile-deck .gambit-mobile-head');
+ anchor?.after(mobile);
 }
 function mount(mode:Mode){
  const prefix=mode==='arena'?'gambit-arena-hotseat':'gambit-blacksite',id=prefix+'-confidential';
@@ -50,9 +128,10 @@ function mount(mode:Mode){
  <p data-field="status" role="status" aria-live="polite">Choose a wallet to begin.</p>
  <label>${mode==='arena'?'Match':'Mission'} ID <input data-field="record" type="number" min="1" step="1" inputmode="numeric"></label>
  <button type="button" data-action="read">READ CURRENT STATE</button>
- ${mode==='arena'?'<button type="button" data-action="share" hidden>COPY MATCH ID</button>':''}
+ ${mode==='arena'||mode==='blacksite'?'<button type="button" data-action="share" hidden>COPY PUBLIC '+(mode==='arena'?'MATCH':'MISSION')+' LINK</button>':''}
  ${mode==='blacksite'?'<button type="button" data-action="recover-active">RECOVER ACTIVE MISSION</button>':'<label>Invited defender <input data-field="defender" autocomplete="off" spellcheck="false" maxlength="42"></label>'}
  <h3 data-field="heading"></h3><p data-field="guide"></p><p data-field="deadline" hidden></p>
+ ${mode==='arena'||mode==='blacksite'?'<nav data-field="journey" aria-label="'+(mode==='arena'?'Arena V4 match':'BLACKSITE mission')+' journey"><ol></ol><p data-field="journey-status" role="status" aria-live="polite"></p></nav>':''}
  <p data-field="view" role="status" aria-live="polite"></p>
  <ol data-field="history" aria-label="Finalized public results"></ol>
  <button type="button" data-action="new-record" hidden>START ANOTHER ${mode==='arena'?'MATCH':'MISSION'}</button>
@@ -76,7 +155,7 @@ function mount(mode:Mode){
  field('goal').textContent=CONFIDENTIAL_BRIEF[mode].goal;
  field('rules').replaceChildren(...CONFIDENTIAL_BRIEF[mode].rules.map((rule:string)=>{const li=document.createElement('li');li.textContent=rule;return li;}));
  let discovery:ReturnType<typeof discoverInjectedWallets>|null=null,selected:Wallet|null=null,actor:string|null=null,provider:BrowserProvider|null=null,view:View|null=null,prepared:Prepared|null=null,sdk:Awaited<ReturnType<typeof createArenaV4SdkSession>>|null=null;
- let revision=0,busy=false,controller:AbortController|null=null;
+  let revision=0,busy=false,controller:AbortController|null=null;
  // Volatile private tactical state. Never included in view, journal or public history.
  let ownSpent:boolean|null=null;
  const journal=()=>createConfidentialBrowserJournal(window.localStorage);
@@ -110,7 +189,19 @@ function mount(mode:Mode){
    const send=btn('send');if(send)send.disabled=!SIGNING_ENABLED||!!p;
   }catch{pendingText.textContent='Recovery storage is unavailable or invalid. Signing is blocked.';const send=btn('send');if(send)send.disabled=true;}
  }
- function renderActions(){
+  function renderJourney(){
+   const journey=mode==='arena'
+    ?arenaV4Journey(view,actor,!!record.value.trim())
+    :neutralBlacksiteJourney(view,actor,!!record.value.trim());
+   const nav=field<HTMLElement>('journey'),list=nav.querySelector('ol');
+   if(!list)throw Error('Missing Arena journey list');
+   list.replaceChildren(...journey.steps.map(step=>{
+    const item=document.createElement('li');item.dataset.state=step.state;item.textContent=step.label;return item;
+   }));
+   field('journey-status').textContent=journey.title+' · '+journey.detail;
+   nav.dataset.state=journey.state;
+  }
+  function renderActions(){
   const guide=confidentialPlayerGuide(mode,actor,view,!!record.value.trim()) as PlayerGuide;
   field('heading').textContent=guide.heading;field('guide').textContent=guide.detail;
   const deadline=field<HTMLElement>('deadline');deadline.hidden=!guide.deadline;
@@ -118,6 +209,7 @@ function mount(mode:Mode){
   action.replaceChildren(guide.next?new Option(guide.next.label,guide.next.id):new Option('No available action',''));
   const prepare=btn('prepare');if(prepare){prepare.disabled=!guide.next;prepare.textContent=guide.next?guide.next.button:'No action available';}
   renderPlanner();
+   renderJourney();
  }
  function selector(label:string,values:string[],name:string,value=0){
   const l=document.createElement('label');l.textContent=label+' ';
@@ -132,6 +224,12 @@ function mount(mode:Mode){
   }else if(action.value==='SUBMIT_ATTEMPT'){
    for(let i=0;i<5;i++)selector('Glyph '+(i+1),['0','1','2','3'],'glyph'+i);
    selector('Approach',['STEALTH · exact only · 0 heat','PROBE · exact + misplaced · +1 heat','BREACH · opens on 5 exact · +2 heat'],'route',1);
+  }
+   if(mode==='arena'||mode==='blacksite'){
+   try{
+    const linked=mode==='arena'?parseArenaV4MatchLink(window.location.href):parseNeutralBlacksiteMissionLink(window.location.href);
+    if(linked!==null){record.value=linked.toString();report('Public '+(mode==='arena'?'Arena match':'BLACKSITE mission')+' link loaded. Read the current state before planning.');}
+   }catch{report('Public '+(mode==='arena'?'Arena match':'BLACKSITE mission')+' link rejected. Enter an ID manually.');}
   }
   if(mode==='arena'){
    const section=field<HTMLElement>('private-recovery');section.hidden=action.value!=='SEAL_ROUND';
@@ -184,8 +282,8 @@ function mount(mode:Mode){
  btn('connect')?.addEventListener('click',()=>void run(async(signal,epoch)=>{if(!selected)throw Error('Choose wallet');await selected.request({method:'eth_requestAccounts'});if(current(epoch,signal))await inspect(signal,epoch);}));
  btn('inspect')?.addEventListener('click',()=>void run(inspect));
  btn('read')?.addEventListener('click',()=>void run(readState));
- btn('share')?.addEventListener('click',async()=>{if(!view||mode!=='arena')return;try{await navigator.clipboard.writeText(record.value);report('Match ID copied. Share it with the invited commander.');}catch{record.focus();record.select();report('Copy the match ID manually.');}});
- btn('new-record')?.addEventListener('click',()=>{if(busy)return;record.value='';clearReview();clearView();report('Choose a new action. The previous finalized record remains onchain.');});
+ btn('share')?.addEventListener('click',async()=>{if(!view)return;const id=Number(record.value);if(!Number.isSafeInteger(id)||id<=0)return;const link=mode==='arena'?arenaV4MatchLink(window.location.href,BigInt(id)):neutralBlacksiteMissionLink(window.location.href,BigInt(id));try{await navigator.clipboard.writeText(link);report('Public '+(mode==='arena'?'Arena match':'BLACKSITE mission')+' link copied. It contains only the '+(mode==='arena'?'match':'mission')+' ID.');}catch{record.focus();record.select();report('Copy this public '+(mode==='arena'?'Arena match':'BLACKSITE mission')+' link manually: '+link);}});
+ btn('new-record')?.addEventListener('click',()=>{if(busy)return;record.value='';try{const url=new URL(window.location.href);url.searchParams.delete(mode==='arena'?'arena':'mission');window.history.replaceState(null,'',url.toString());}catch{/* browser history is optional */}clearReview();clearView();report('Choose a new action. The previous finalized record remains onchain.');});
  btn('recover-active')?.addEventListener('click',()=>void run(async(signal,epoch)=>{
   if(!provider||!actor)throw Error('Check account');const data=activeABI.encodeFunctionData('activeMission',[actor]),raw=await provider.call({to:RESEARCH_DEBRIEF_PINS.blacksite.address,data});
   const n=activeABI.decodeFunctionResult('activeMission',raw)[0];if(!current(epoch,signal))return;
@@ -251,9 +349,11 @@ function mount(mode:Mode){
     if(!current(epoch,signal))return;
     if(results.some(r=>r.state==='UNCONFIRMED')){report('Receipt is not confirmed by both providers. No new action allowed.');return;}
     if(JSON.stringify(results[0])!==JSON.stringify(results[1]))throw Error('Provider disagreement');
-    const verified=results[0];if(replacement)j.clearReplacement(verified);else j.clearReconciled(verified);
-    if(p.mode===mode){if('id' in verified&&verified.id)record.value=String(verified.id);clearReview();clearView();}
-    report(verified.state==='CONFIRMED_SAME_INTENT_REPLACEMENT'?'Both providers confirmed the same reviewed action through a wallet speed-up. Read current state before another action.':verified.state==='CONFIRMED_SAME_INTENT_REPLACEMENT_REVERTED'?'Both providers confirmed the reviewed speed-up reverted. Read current state before another action.':verified.state==='CONFIRMED_REPLACEMENT'?'Both providers confirmed a different transaction consumed the reserved nonce. Read current game state before another action.':verified.state==='CONFIRMED_REVERTED'?'Both providers confirmed the transaction reverted. Read current state before another action.':'Both providers reconciled the receipt. Read current state before another action.');
+     const verified=results[0];if(replacement)j.clearReplacement(verified);else j.clearReconciled(verified);
+     let refreshed=false;
+     if(p.mode===mode){if('id' in verified&&verified.id)record.value=String(verified.id);clearReview();clearView();if('id' in verified&&verified.id){await readState(signal,epoch);refreshed=true;}}
+     if(refreshed)renderJourney();
+     report(verified.state==='CONFIRMED_SAME_INTENT_REPLACEMENT'?'Both providers confirmed the same reviewed action through a wallet speed-up. Read current state before another action.':verified.state==='CONFIRMED_SAME_INTENT_REPLACEMENT_REVERTED'?'Both providers confirmed the reviewed speed-up reverted. Read current state before another action.':verified.state==='CONFIRMED_REPLACEMENT'?'Both providers confirmed a different transaction consumed the reserved nonce. Read current game state before another action.':verified.state==='CONFIRMED_REVERTED'?'Both providers confirmed the transaction reverted. Read current state before another action.':'Both providers reconciled the receipt. Read current state before another action.');
    }finally{readers.forEach(reader=>reader.destroy());}
   });
  });}

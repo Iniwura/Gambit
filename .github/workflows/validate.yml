@@ -153,6 +153,8 @@ jobs:
           node tests/confidential-live-debrief-browser-check.mjs
           # Fail fast on the newest interactive surface before expensive regressions.
           node tests/arena-hotseat-browser-check.mjs
+          node tests/arena-v4-journey-browser-check.mjs
+          node tests/neutral-blacksite-journey-browser-check.mjs
           node tests/browser-check.mjs
           node tests/squad-browser-check.mjs
           node tests/mobile-deck-browser-check.mjs
