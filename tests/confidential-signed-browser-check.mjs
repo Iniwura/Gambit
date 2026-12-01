@@ -57,7 +57,12 @@ try{
       return {transactionHash:TX,transactionIndex:'0x0',blockHash:M,blockNumber:'0x2b',from:A,to:pin.address,contractAddress:null,status:'0x1',type:'0x2',gasUsed:'0x16e360',cumulativeGasUsed:'0x16e360',effectiveGasPrice:'0x14',logsBloom:'0x'+'0'.repeat(512),logs:[{...ev,address:pin.address,blockHash:M,blockNumber:'0x2b',transactionHash:TX,transactionIndex:'0x0',logIndex:'0x0',removed:false}]};
      }
      if(method==='eth_call'){
-      const selector=params[0]?.data?.slice(0,10),result=publicReads[selector];
+      const selector=params[0]?.data?.slice(0,10);
+      // The confirmed creation fixture opens mission #2. Its active slot
+      // must reflect that same ID during the subsequent public-state read.
+      if(mode==='blacksite'&&submitted&&selector===publicAbi.getFunction('activeMission').selector)
+       return publicAbi.encodeFunctionResult('activeMission',[2n]);
+      const result=publicReads[selector];
       assert.ok(result,'unhandled public read '+selector);return result;
      }
      throw Error('unhandled recovery RPC '+method);
@@ -141,7 +146,17 @@ try{
     await panel.getByText('Both providers reconciled the receipt. Read current state before another action.').waitFor({timeout:45000});
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),KEY),null);
     assert.equal(await field('record').inputValue(),'2');
+    await field('public-summary').waitFor({state:'visible'});
+    assert.equal(await field('public-summary').locator('dt').count(),4);
+    assert.equal(await field('heading').textContent(),'Spectating');
     assert.equal(await button('prepare').isDisabled(),true);
+    assert.deepEqual(await page.evaluate(()=>window.__walletCalls),[],
+      'public state and receipt recovery must not consult the injected wallet');
+    await button('read').click();
+    await panel.getByText('Public state corroborated by two providers. No wallet connected.',{exact:true}).waitFor();
+    assert.equal(await field('public-summary').locator('dd').count(),4);
+    assert.equal(await button('prepare').isDisabled(),true);
+    assert.deepEqual(await page.evaluate(()=>window.__walletCalls),[]);
     assert.equal((await page.evaluate(()=>window.__walletCalls)).filter(x=>x==='eth_sendTransaction').length,0);
     assert.ok(external.includes('https://ethereum-sepolia-rpc.publicnode.com')&&external.includes('https://gateway.tenderly.co'));
     if(mode==='arena'){

@@ -5,7 +5,14 @@ A complete project transfer pack is maintained in [HANDOFF/README.md](../HANDOFF
 
 Updated 2026-11-30. Engineering work is in **draft PR #5** (`build/verified-first-slice`), not merged to main.
 
-## Latest continuation checkpoint — 30 November 2026 (CLI-only wallet path)
+
+## Active continuation — 1 December 2026: public game access
+
+The owner confirmed two browser wallets; CLI-only wallet assumptions below are historical and superseded. Product development now proceeds independently of wallet acceptance, per [the active execution directive](../HANDOFF/NEXT_ACTIONS.md).
+
+Baseline `6020c92`: [quality CI](https://github.com/Iniwura/Gambit/actions/runs/46751617257) passed 4/4 at exact head; [read-only evidence](https://github.com/Iniwura/Gambit/actions/runs/46751508782) passed at `e795186`. New continuation enables wallet-free public Arena V4 and neutral BLACKSITE record inspection, adds corroborated score/round and mission statistics, and keeps all player actions behind the existing account/participant and dispatch checks. Added guide coverage and expanded the intercepted browser receipt-recovery fixture to test public viewing without injected wallet requests. New full CI results are pending; prior CI is not evidence for this change. No deployment, signed permit or real transaction. No change to reward eligibility or pinned contracts. Owner-controlled acceptance, visual production, independent human tests and live HCU remain open.
+
+## Historical continuation checkpoint — 30 November 2026 (CLI-only wallet path)
 
 **Branch:** `build/verified-first-slice`. The last verified full quality run on `ef700493` passed 4/4 jobs. New CLI preflight changes are on the current branch and their CI is running; do not treat the earlier run as verification of the new commits.
 

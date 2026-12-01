@@ -128,11 +128,13 @@ function mount(mode:Mode){
  <p data-field="status" role="status" aria-live="polite">Choose a wallet to begin.</p>
  <label>${mode==='arena'?'Match':'Mission'} ID <input data-field="record" type="number" min="1" step="1" inputmode="numeric"></label>
  <button type="button" data-action="read">READ CURRENT STATE</button>
+ <p class="gambit-public-note">Public matches and missions can be inspected without a wallet. Connect an invited participant only to play.</p>
  ${mode==='arena'||mode==='blacksite'?'<button type="button" data-action="share" hidden>COPY PUBLIC '+(mode==='arena'?'MATCH':'MISSION')+' LINK</button>':''}
  ${mode==='blacksite'?'<button type="button" data-action="recover-active">RECOVER ACTIVE MISSION</button>':'<label>Invited defender <input data-field="defender" autocomplete="off" spellcheck="false" maxlength="42"></label>'}
  <h3 data-field="heading"></h3><p data-field="guide"></p><p data-field="deadline" hidden></p>
  ${mode==='arena'||mode==='blacksite'?'<nav data-field="journey" aria-label="'+(mode==='arena'?'Arena V4 match':'BLACKSITE mission')+' journey"><ol></ol><p data-field="journey-status" role="status" aria-live="polite"></p></nav>':''}
  <p data-field="view" role="status" aria-live="polite"></p>
+ <dl data-field="public-summary" class="gambit-public-summary" aria-label="Corroborated public game statistics" hidden></dl>
  <ol data-field="history" aria-label="Finalized public results"></ol>
  <button type="button" data-action="new-record" hidden>START ANOTHER ${mode==='arena'?'MATCH':'MISSION'}</button>
  <label>Maximum transaction fee (Sepolia ETH) <input data-field="budget" type="text" inputmode="decimal" value="0.005"></label>
@@ -164,7 +166,7 @@ function mount(mode:Mode){
  function clearReview(){prepared=null;review.hidden=true;field('consent').textContent='';}
  function clearPlans(){planner.replaceChildren();}
  function clearPrivate(){ownSpent=null;const section=content.querySelector<HTMLElement>('[data-field="private-recovery"]');if(section){section.hidden=true;field('private-state').textContent='';}}
- function clearView(){clearPrivate();view=null;const share=btn('share');if(share)share.hidden=true;field('view').textContent='';field('history').replaceChildren();const next=btn('new-record');if(next)next.hidden=true;renderActions();}
+ function clearView(){clearPrivate();view=null;const share=btn('share');if(share)share.hidden=true;field('view').textContent='';field('public-summary').replaceChildren();field('public-summary').hidden=true;field('history').replaceChildren();const next=btn('new-record');if(next)next.hidden=true;renderActions();}
  function cancel(){
   revision++;controller?.abort();controller=null;busy=false;clearReview();clearPlans();
   provider?.destroy();provider=null;if(sdk){sdk.sdk.terminate();sdk.provider.destroy();}sdk=null;actor=null;clearView();
@@ -198,6 +200,7 @@ function mount(mode:Mode){
    list.replaceChildren(...journey.steps.map(step=>{
     const item=document.createElement('li');item.dataset.state=step.state;item.textContent=step.label;return item;
    }));
+   list.hidden=journey.state==='SPECTATE';
    field('journey-status').textContent=journey.title+' · '+journey.detail;
    nav.dataset.state=journey.state;
   }
@@ -257,15 +260,36 @@ function mount(mode:Mode){
   provider?.destroy();if(sdk){sdk.sdk.terminate();sdk.provider.destroy();}provider=new BrowserProvider(arenaV4ReadOnlyWallet(selected) as any);actor=a;sdk=null;clearReview();clearView();report('Sepolia account: '+a);
  }
  async function readState(signal:AbortSignal,epoch:number){
-  if(!provider||!actor)throw Error('Check account');const n=Number(record.value);
-  if(!Number.isSafeInteger(n)||n<=0)throw Error('Record ID');
+  const n=Number(record.value);
   clearReview();clearView();
+  if(!Number.isSafeInteger(n)||n<=0){report('Enter a valid positive '+(mode==='arena'?'match':'mission')+' ID.');return;}
+  report('Checking public state through two independent Sepolia providers…');
   const readers=RESEARCH_DEBRIEF_RPC.map(url=>new JsonRpcProvider(url));
   let fresh:View;
   try{fresh=(mode==='arena'?await readCorroboratedArenaV4(readers,RESEARCH_DEBRIEF_PINS.arena,n,{signal}):await readCorroboratedNeutralBlacksite(readers,RESEARCH_DEBRIEF_PINS.blacksite,n,{signal})) as View;
   }finally{readers.forEach(reader=>reader.destroy());}
   if(!current(epoch,signal))return;
   view=fresh;clearReview();renderActions();
+  // Only the two-provider public reader can populate this summary. No private
+  // handles, guessed tactics, or wallet connection are needed for spectating.
+  const stats='currentRound' in fresh?[
+   ['Round',fresh.currentRound+' / 5'],
+   ['Finalized',fresh.rounds.filter(r=>r.finalized).length+' / 5'],
+   ['Challenger pressure',String(fresh.cumulative.challenger)],
+   ['Defender pressure',String(fresh.cumulative.defender)]
+  ]:[
+   ['Finalized attempts',fresh.attemptsUsed+' / 4'],
+   ['Heat',fresh.heat+' / 8'],
+   ['Public score',String(fresh.score)],
+   ['Mission status',fresh.status.replaceAll('_',' ')]
+  ];
+  const publicSummary=field<HTMLElement>('public-summary');
+  publicSummary.replaceChildren(...stats.map(([label,value])=>{
+   const card=document.createElement('div'),term=document.createElement('dt'),detail=document.createElement('dd');
+   term.textContent=label;detail.textContent=value;card.append(term,detail);return card;
+  }));
+  publicSummary.hidden=false;
+  report(actor?'Public state corroborated by two providers.':'Public state corroborated by two providers. No wallet connected.');
   const share=btn('share');if(share)share.hidden=false;
   field('view').textContent='currentRound' in fresh?'Round '+fresh.currentRound+' / 5 · '+fresh.status+' · '+fresh.cumulative.challenger+' : '+fresh.cumulative.defender:fresh.status+' · '+fresh.attemptsUsed+' / 4 attempts · heat '+fresh.heat+' · score '+fresh.score;
   const rows='currentRound' in fresh?fresh.rounds.filter(r=>r.finalized&&r.score).map(r=>'Round '+r.round+' · '+r.score!.challenger+' : '+r.score!.defender):fresh.history.map(r=>'Attempt '+r.attempt+' · '+r.route+' · '+r.exact+' exact'+(r.misplaced===null?'':' · '+r.misplaced+' misplaced'));

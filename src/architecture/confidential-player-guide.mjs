@@ -22,7 +22,9 @@ const out=(heading,detail,next=null,deadline=null,terminal=false)=>Object.freeze
 const time=(kind,at)=>Number.isSafeInteger(at)&&at>0?Object.freeze({kind,at}):null;
 export function confidentialPlayerGuide(mode,actor,view,recordEntered=false){
  if(mode!=='arena'&&mode!=='blacksite')throw Error('Unknown confidential mode');
- if(!actor)return out('Choose your wallet','Select a wallet and check its Sepolia account.');
+ if(!actor&&!view)return recordEntered?
+  out('View public record','Read the current public state without connecting a wallet.'):
+  out('Choose your wallet','Select a wallet to play, or enter a public record ID to spectate.');
  if(!view)return recordEntered?out('Recover a record','Read its current onchain state before choosing an action.'):
   mode==='arena'?out('Invite a commander','Create a five-round match for a distinct opponent, or enter an existing match ID.',A.CREATE_MATCH):
   out('Enter BLACKSITE','Open a confidential five-glyph mission, or recover an active mission.',A.OPEN_MISSION);

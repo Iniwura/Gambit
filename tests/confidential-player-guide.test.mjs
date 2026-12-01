@@ -45,3 +45,18 @@ test('BLACKSITE guide covers attempt, settlement, expiry and terminal paths with
  assert.match(CONFIDENTIAL_BRIEF.blacksite.goal,/five-glyph.*four attempts/);
  assert.ok(CONFIDENTIAL_BRIEF.blacksite.rules.some(x=>x.includes('Only five exact')));
 });
+
+test('wallet-free public browsing never exposes a transaction action',()=>{
+ for(const [mode,v] of [['arena',arena()],['blacksite',mission()]]){
+  assert.equal(confidentialPlayerGuide(mode,null,null,true).heading,'View public record');
+  assert.equal(confidentialPlayerGuide(mode,null,null,true).next,null);
+  assert.equal(confidentialPlayerGuide(mode,null,v).heading,'Spectating');
+  assert.equal(confidentialPlayerGuide(mode,null,v).next,null);
+ }
+ const v=arena();v.status='COMPLETE';v.cumulative={challenger:5,defender:7};
+ assert.equal(confidentialPlayerGuide('arena',null,v).heading,'Defender won');
+ assert.equal(confidentialPlayerGuide('arena',null,v).next,null);
+ const m=mission();m.status='BREACHED';
+ assert.equal(confidentialPlayerGuide('blacksite',null,m).heading,'Vault breached');
+ assert.equal(confidentialPlayerGuide('blacksite',null,m).next,null);
+});
