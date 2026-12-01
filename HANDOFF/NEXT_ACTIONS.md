@@ -1,5 +1,27 @@
 # Next actions — ordered execution plan
 
+## Active execution directive — 1 December 2026 (supersedes earlier sequencing)
+
+Product development is the immediate priority. Codex is the primary local engineering executor. The owner has confirmed two browser wallets; the prior CLI-only assumption is superseded. Do not configure or export credentials. The failed CLI preflight is historical evidence, not a blocker to product work. Hardhat 2 configuration variables are not an encrypted vault.
+
+Preserve the verified candidate at `9fa9cfe8a13805db123400c18d6312f92304b412` (quality run [46454544316](https://github.com/Iniwura/Gambit/actions/runs/46454544316), 4/4 jobs passed). Local application startup was reported at localhost:5173 with both signing flags disabled. Arena V4 Match #1 and existing BLACKSITE research evidence must not be replayed or relabeled.
+
+### Continuous implementation priorities
+
+1. Build a cohesive player-facing ARENA flow around existing V4 controls: create/join, invitations, encrypted planning, wait/recovery, authenticated aggregate outcomes and rematch. Eliminate misleading legacy/local labels. Preserve all authorization, review, fee, journal and independent receipt checks.
+2. Integrate the pinned neutral BLACKSITE mission flow into a coherent playable mission experience, keeping local training distinct. Improve challenge and feedback without revealing protected values.
+3. Extend COMMANDER and shared progression using independently verified canonical Arena V4 and BLACKSITE events; keep local/unranked rewards separate. Make derivation idempotent and reject unverified, duplicate, incomplete or ineligible records. Do not claim ranking or verified rewards beyond approved evidence.
+4. Polish all four pillars, including TRAINING, responsive controls, mobile readability, original art, combat presentation, motion, accessibility and audio. Recover R36 assets only if provenance and licensing can be established; otherwise use original or appropriately licensed replacements. Never animate inferred secret lane outcomes as facts.
+5. Add focused regression tests while implementing; run full quality checks at meaningful integration checkpoints, not after every trivial edit. Record changes and evidence in STATUS.md and BUILD_LOG.md. Preserve divergent local work, draft PR #5 and pinned deployed bytecode; no forced pushes, main merge or new deployment without review.
+
+### Consolidated final acceptance
+
+Continue independent product work even if owner input is unavailable. Bundle genuine browser-wallet D1/D2 and any necessary BLACKSITE live acceptance into one coordinated session once the integrated candidate is ready. Individual transaction/permit review and owner approval remain mandatory. Keep signing flags disabled by default, never request keys or recovery phrases, never replay Match #1 or a pending transaction. Human playtests, live FHE performance measurements, asset provenance, independent security review and final submission evidence remain explicit open gates. No release or competition readiness claim until supported.
+
+The master product scope and production charter remain authoritative. This directive changes execution order, not release criteria. Do not stop after planning, auditing, or a single small patch; implement the highest-value unblocked work, verify it, and continue to the next milestone.
+
+## Historical execution notes (superseded where inconsistent with the directive above)
+
 ## Current continuation — CLI-only wallet acceptance
 
 The challenger and defender are available only through the local Hardhat CLI. Do not attempt browser wallet acceptance by exporting/importing secrets. The old `play-arena-v4-sepolia.ts` is a one-off Match #1 harness with a single global approval token for 21 transactions; do not rerun it.
