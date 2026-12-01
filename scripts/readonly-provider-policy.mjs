@@ -9,7 +9,7 @@ export const ARCHIVE_READ_ENDPOINTS=Object.freeze([
 ]);
 export function canRetryHistoricalRead(output){
  return typeof output==='string' &&
- /(?:^|[\s"'])pruned history unavailable(?:$|[\s"'])/i.test(output) &&
+ /(?:^|[\s"'])(?:pruned history unavailable|block not found|unknown block|header not found)(?:$|[\s"':])/i.test(output) &&
  !/ARENA_V3_HISTORY_INVALID|COMMANDER_PROFILE_INVALID|PROFILE_EVIDENCE_INVALID|proof mismatch|provider disagreement|wrong chain|runtime mismatch/i.test(output);
 }
 export function runReadOnlyProviderPolicy(run,explicitEndpoint){
