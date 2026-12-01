@@ -155,7 +155,7 @@ function mount(mode:Mode){
  field('goal').textContent=CONFIDENTIAL_BRIEF[mode].goal;
  field('rules').replaceChildren(...CONFIDENTIAL_BRIEF[mode].rules.map((rule:string)=>{const li=document.createElement('li');li.textContent=rule;return li;}));
  let discovery:ReturnType<typeof discoverInjectedWallets>|null=null,selected:Wallet|null=null,actor:string|null=null,provider:BrowserProvider|null=null,view:View|null=null,prepared:Prepared|null=null,sdk:Awaited<ReturnType<typeof createArenaV4SdkSession>>|null=null;
-  let revision=0,busy=false,controller:AbortController|null=null;
+ let revision=0,busy=false,controller:AbortController|null=null,linkPrefillApplied=false;
  // Volatile private tactical state. Never included in view, journal or public history.
  let ownSpent:boolean|null=null;
  const journal=()=>createConfidentialBrowserJournal(window.localStorage);
@@ -225,7 +225,8 @@ function mount(mode:Mode){
    for(let i=0;i<5;i++)selector('Glyph '+(i+1),['0','1','2','3'],'glyph'+i);
    selector('Approach',['STEALTH · exact only · 0 heat','PROBE · exact + misplaced · +1 heat','BREACH · opens on 5 exact · +2 heat'],'route',1);
   }
-   if(mode==='arena'||mode==='blacksite'){
+   if((mode==='arena'||mode==='blacksite')&&!linkPrefillApplied){
+   linkPrefillApplied=true;
    try{
     const linked=mode==='arena'?parseArenaV4MatchLink(window.location.href):parseNeutralBlacksiteMissionLink(window.location.href);
     if(linked!==null){record.value=linked.toString();report('Public '+(mode==='arena'?'Arena match':'BLACKSITE mission')+' link loaded. Read the current state before planning.');}

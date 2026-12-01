@@ -29,6 +29,10 @@ try{
       await panel.locator('[data-field="journey-status"]').waitFor({state:'visible'});
       assert.equal(await panel.getAttribute('open'),'');
       assert.equal(await panel.locator('[data-field="record"]').inputValue(),'42');
+      await panel.locator('[data-field="record"]').fill('7');
+      assert.equal(await panel.locator('[data-field="record"]').inputValue(),'7',
+        'manual record edits must replace one-shot link prefill');
+      await panel.locator('[data-field="record"]').fill('42');
       assert.equal(await panel.locator('[data-field="journey"] li').count(),5);
       assert.match(await panel.locator('[data-field="journey-status"]').textContent(),/Read the public match/);
       assert.equal(await panel.locator('[data-action="send"]').isDisabled(),true,
