@@ -172,6 +172,10 @@ async function scenario(viewport,label){
     assert.match(finalReport,/SCOUT \d+W\/\d+L\/\d+D/);
     assert.match(finalReport,/GUARDIAN \d+W\/\d+L\/\d+D/);
     assert.match(finalReport,/STRIKER \d+W\/\d+L\/\d+D/);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('gambit.academy.mastery.v1')),null,
+      'completion must not persist mastery without opt-in');
+    await page.locator('#gambit-training-save-mastery').click();
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('gambit.academy.mastery.v1'))),{version:1,rounds:5});
     assert.equal(await page.locator('#game-state').getAttribute('data-practice-seed'),initialSeed);
     assert.deepEqual(exceptions,[]);
     console.log('GAMBIT_TRAINING_FULL_MATCH_BROWSER '+JSON.stringify({
@@ -184,6 +188,12 @@ async function scenario(viewport,label){
     assert.equal(await page.locator('#game-state').getAttribute('data-phase'),'finished',
       'ending the guide must not reset the genuine completed Arena');
     assert.equal(await page.locator('#game-state').getAttribute('data-round'),'5');
+    await page.locator(label==='mobile'?'#gambit-profile-mobile-open':'#gambit-profile-open').click();
+    assert.deepEqual(await page.locator('#gambit-profile-local-badges li').allTextContents(),
+      ['First tactical round','Five-round Academy graduate']);
+    await page.locator('#gambit-profile-local-clear').click();
+    assert.equal(await page.evaluate(()=>localStorage.getItem('gambit.academy.mastery.v1')),null);
+    await page.locator('#gambit-profile-close').click();
     assert.deepEqual(exceptions,[]);
     console.log('GAMBIT_TRAINING_COACH_BROWSER '+JSON.stringify({
       viewport:label,stages:9,realRole:'STRIKER',

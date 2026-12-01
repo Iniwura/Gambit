@@ -74,3 +74,9 @@
   #gambit-profile-dialog .gp-stat-row{grid-template-columns:repeat(2,minmax(0,1fr))}
   #gambit-profile-address{font-size:13px}
 }
+
+.gp-local-mastery{padding:14px;border:1px solid #4c7087;border-radius:9px;background:#14283d;margin:16px 0}
+#gambit-profile-dialog .gp-local-mastery h2{margin:0;color:#bce8f2;letter-spacing:.05em}
+.gp-local-mastery ul{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
+.gp-local-mastery li{border:1px solid #bfaa68;border-radius:6px;background:#393323;color:#fff0bc;padding:8px 10px;font-weight:750;font-size:12px}
+.gp-local-mastery small{display:block;margin-top:10px;color:#bdd3df;font-size:12px}

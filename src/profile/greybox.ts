@@ -1,4 +1,5 @@
 import './greybox.css';
+import {readAcademyMastery,clearAcademyMastery,academyMasteryBadges} from '../training/mastery.mjs';
 import {JsonRpcProvider,getAddress} from 'ethers';
 import {createGameShell,transitionGameShell}
   from '../architecture/game-shell.mjs';
@@ -67,6 +68,13 @@ export function mountCommanderPublicViewer():void{
         wallet address through two independent read-only Sepolia RPC providers.
         It never connects or signs with a wallet. Only the public call sign is
         stored locally; private plans and proof bytes are never stored.</p>
+      <section class="gp-local-mastery" aria-labelledby="gambit-profile-local-title">
+        <h2 id="gambit-profile-local-title">TACTICAL ACADEMY · LOCAL MASTERY</h2>
+        <p id="gambit-profile-local-status" role="status" aria-live="polite"></p>
+        <ul id="gambit-profile-local-badges"></ul>
+        <button type="button" id="gambit-profile-local-clear" hidden>CLEAR LOCAL MASTERY</button>
+        <small>Device-only practice badges. Not wallet-linked, ranked or verified XP.</small>
+      </section>
       <form id="gambit-profile-form">
         <label for="gambit-profile-address">PUBLIC ETHEREUM ADDRESS</label>
         <input id="gambit-profile-address" type="text"
@@ -127,6 +135,19 @@ export function mountCommanderPublicViewer():void{
     backdrop.dataset.phase=phase;
     setText(backdrop,'gambit-profile-status',message);
   };
+  function renderLocalMastery(){
+    const list=byId<HTMLUListElement>(backdrop,'gambit-profile-local-badges');
+    const clear=byId<HTMLButtonElement>(backdrop,'gambit-profile-local-clear');
+    list.replaceChildren();clear.hidden=true;
+    try{
+      const rounds=readAcademyMastery(localStorage);
+      const badges=academyMasteryBadges(rounds);
+      list.replaceChildren(...badges.map(title=>{const li=document.createElement('li');li.textContent=title;return li;}));
+      clear.hidden=badges.length===0;
+      setText(backdrop,'gambit-profile-local-status',badges.length?
+        'Saved practice mastery: '+rounds+' / 5 rounds.':'No local mastery saved. Complete Academy and choose Save Local Mastery.');
+    }catch{setText(backdrop,'gambit-profile-local-status','Local storage unavailable.');}
+  }
   function reset(){
     results.hidden=true;
     history.replaceChildren();
@@ -185,6 +206,7 @@ export function mountCommanderPublicViewer():void{
     launch.setAttribute('aria-expanded','true');
     mobileLaunch.setAttribute('aria-expanded','true');
     reset();
+    renderLocalMastery();
     address.focus();
   }
   function display(view:PublicView,profile:ReturnType<typeof deriveCommanderProfile>){
@@ -284,6 +306,10 @@ export function mountCommanderPublicViewer():void{
       }
     }
   }
+  byId<HTMLButtonElement>(backdrop,'gambit-profile-local-clear').addEventListener('click',()=>{
+    try{clearAcademyMastery(localStorage);renderLocalMastery();}
+    catch{setText(backdrop,'gambit-profile-local-status','Unable to clear local mastery.');}
+  });
   form.addEventListener('submit',event=>{
     event.preventDefault();
     void inspect();

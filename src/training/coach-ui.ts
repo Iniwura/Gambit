@@ -1,4 +1,5 @@
 import './coach.css';
+import {earnedAcademyMilestone,readAcademyMastery,saveAcademyMastery} from './mastery.mjs';
 import {
   createTrainingCoach,advanceTrainingCoach,trainingCoachPresentation
 } from './coach.mjs';
@@ -9,7 +10,7 @@ import {
 /**
  * Optional Academy walk-through of five REAL offline, three-lane practice
  * rounds; the first round stays independently tested. It observes verified Phaser practice transitions only. No calls to
- * the squad rule engine, wallet, public RPC or storage are made here.
+ * the squad rule engine, wallet or public RPC are made here. Device-local mastery is saved only on explicit request.
  */
 type CoachState=ReturnType<typeof createTrainingCoach>;
 type PracticeEvent={
@@ -57,6 +58,10 @@ export function mountTrainingCoach():void{
     <p id="gambit-training-device-hint"></p>
     <p id="gambit-training-result" aria-live="polite" hidden></p>
     <button id="gambit-training-continue" type="button" hidden>CONTINUE FULL MATCH · ROUNDS 2–5</button>
+    <div id="gambit-training-mastery" hidden>
+      <button id="gambit-training-save-mastery" type="button">SAVE LOCAL MASTERY</button>
+      <p id="gambit-training-mastery-status" role="status" aria-live="polite"></p>
+    </div>
     <small id="gambit-training-boundary">Your decisions run in the existing
       3v3 local practice match. The bot result is not scripted and no
       encrypted opponent tactics are shown.</small>`;
@@ -79,8 +84,26 @@ export function mountTrainingCoach():void{
     }else if(panel.parentElement!==document.body)
       document.body.append(panel);
   }
+  function renderMastery(){
+    const region=get<HTMLElement>(panel,'gambit-training-mastery');
+    const button=get<HTMLButtonElement>(panel,'gambit-training-save-mastery');
+    const status=get<HTMLElement>(panel,'gambit-training-mastery-status');
+    const earned=earnedAcademyMilestone(state,fullState);
+    region.hidden=earned===0;
+    if(!earned)return;
+    try{
+      const saved=readAcademyMastery(localStorage);
+      button.disabled=saved>=earned;
+      status.textContent=saved>=earned?'Mastery saved on this device. No verified XP.':
+        'Save this milestone to Commander on this device only. No wallet or verified XP.';
+    }catch{
+      button.disabled=true;
+      status.textContent='Local storage unavailable. You can still complete training.';
+    }
+  }
   function render(){
     relocate();
+    renderMastery();
     if(!state){
       panel.dataset.guideStep='unavailable';
       panel.dataset.guideCompleted='false';
@@ -207,6 +230,12 @@ export function mountTrainingCoach():void{
           'The completed first-round evidence could not be validated. Restart local practice.';
       }
     });
+  get<HTMLButtonElement>(panel,'gambit-training-save-mastery').addEventListener('click',()=>{
+    if(panel.hidden||!state)return;
+    try{saveAcademyMastery(localStorage,state,fullState);renderMastery();}
+    catch{get<HTMLElement>(panel,'gambit-training-mastery-status').textContent=
+      'Unable to save local mastery. Your practice result is unchanged.';}
+  });
   launch.addEventListener('click',open);
   mobileLaunch.addEventListener('click',open);
   get<HTMLButtonElement>(panel,'gambit-training-close')
