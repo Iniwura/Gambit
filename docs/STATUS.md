@@ -1,5 +1,9 @@
 # GAMBIT — verified engineering status
 
+## Active presentation continuation — 2 December 2026
+
+Baseline `e75413c` quality CI [46763049431](https://github.com/Iniwura/Gambit/actions/runs/46763049431) passed all four jobs. Separate functional evidence workflow [46763036505](https://github.com/Iniwura/Gambit/actions/runs/46763036505) failed on the live Commander history verification step; unresolved, not a global pass. SDK 3.9 compatibility probe cancelled. New local practice audiovisual pass: original role-specific armor detail, bounded combat particles, neutral draw feedback, opt-in procedural sound effects for lock/role impact/reactor/final result, reduced-motion alternatives to character recoil and screen shake, and browser impact evidence capture. No new asset license dependency. No rules, onchain state, signing or rewards modified. Visual inspection and exact-head CI pending. Not final art or human accessibility approval.
+
 ## Handoff
 A complete project transfer pack is maintained in [HANDOFF/README.md](../HANDOFF/README.md). It covers current status, architecture, design references, asset provenance, agent/toolchain setup, safe environment setup and next acceptance gates. The handoff is a snapshot; re-check current CI/branch state before relying on it.
 

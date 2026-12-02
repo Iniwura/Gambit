@@ -14,6 +14,10 @@ canvas{touch-action:manipulation;display:block}
 .visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 button{font:inherit}a{color:#8bedf9}
 #gambit-mobile-deck{display:none}
+#gambit-practice-sound{position:absolute;left:12px;top:104px;z-index:4;min-height:44px;border:1px solid #60849c;background:#13273a;color:#e7f6ff;border-radius:8px;padding:7px 12px;font:750 11px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+#gambit-practice-sound[aria-pressed="true"]{border-color:#77e1ed;background:#175361}
+#gambit-practice-sound:focus-visible{outline:3px solid #ffd47f;outline-offset:3px}
+@media(max-width:700px){#gambit-practice-sound{display:none!important}}
 /* Compact desktop/tablet header: injected wallet launchers join the same responsive layout. */
 @media(min-width:701px) and (max-width:1100px){
   #gambit-squad-launch,#gambit-chain-launch{

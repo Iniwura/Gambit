@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {reducedMotion} from './practice-audio';
 
 /** Entirely original geometric suit designs made from Phaser GameObjects.
  * Built in one Graphics object per fighter for stable real-time rendering.
@@ -88,6 +89,28 @@ export function makeFighter(scene:Phaser.Scene,index:number,x:number,y:number){
     g.fillStyle(0xdce9f4,.75).fillCircle(px,-20,2);
   }
 
+  // Original role-specific hardware. Dark edges and light-catching facets
+  // maintain recognizable silhouettes even at mobile battlefield scale.
+  if(role===0){
+    g.fillStyle(0x081624,1).fillRoundedRect(27,-29,15,24,4);
+    g.lineStyle(2,palette.edge,.9).strokeRoundedRect(27,-29,15,24,4);
+    g.fillStyle(palette.glass,.82).fillCircle(35,-20,4);
+    g.lineStyle(2,palette.edge,.7).lineBetween(-24,20,-11,28);
+  }else if(role===1){
+    g.fillStyle(0x081624,1).fillTriangle(-42,-8,-42,27,-29,39);
+    g.fillStyle(palette.armor,1).fillTriangle(-40,-6,-40,25,-28,34);
+    g.lineStyle(3,palette.edge,.8).lineBetween(-42,-8,-42,27);
+    g.lineStyle(2,0xe8f7ff,.5).lineBetween(-16,25,16,25);
+  }else{
+    g.fillStyle(palette.shadow,1).fillTriangle(31,-11,53,9,32,29);
+    g.fillStyle(palette.armor,1).fillTriangle(34,-8,50,9,34,25);
+    g.lineStyle(3,palette.edge,.85).lineBetween(50,9,34,25);
+    g.lineStyle(2,palette.glass,.7).lineBetween(-12,23,12,28);
+  }
+  g.lineStyle(1,0xeafaff,.30).lineBetween(-20,-48,-9,-51);
+  g.lineStyle(1,palette.edge,.5).lineBetween(-18,33,-10,33);
+  g.lineStyle(1,palette.edge,.5).lineBetween(10,33,18,33);
+
   const light=scene.add.circle(0,-36,3,palette.edge,.80);
   const tag=scene.add.text(0,65,ROLES[role],{
     fontFamily:'Arial, sans-serif',fontStyle:'bold',fontSize:'13px',
@@ -96,7 +119,7 @@ export function makeFighter(scene:Phaser.Scene,index:number,x:number,y:number){
   }).setOrigin(.5);
   group.add([shadow,ground,g,light,tag]);
   // Idle light breathes without conflicting with combat movement tweens.
-  scene.tweens.add({targets:light,alpha:.2,duration:950+role*170,
+  if(!reducedMotion())scene.tweens.add({targets:light,alpha:.2,duration:950+role*170,
     yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
   group.setSize(96,134);
   if(!enemy)group.setInteractive(new Phaser.Geom.Rectangle(-48,-70,96,134),Phaser.Geom.Rectangle.Contains);

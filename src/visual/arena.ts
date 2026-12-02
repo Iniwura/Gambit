@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {reducedMotion} from './practice-audio';
 
 /**
  * GAMBIT visual direction: a single connected orbital reactor deck.
@@ -149,9 +150,9 @@ export function renderReactorDeck(scene:Phaser.Scene){
   const reactorGlow=scene.add.circle(720,414,50,DECK.amber,.17).setDepth(3);
   const rim=scene.add.circle(720,414,87,DECK.amber,.001)
     .setStrokeStyle(4,DECK.amber,.56).setDepth(3);
-  scene.tweens.add({targets:reactorGlow,scale:1.44,alpha:.04,duration:1700,
+  if(!reducedMotion())scene.tweens.add({targets:reactorGlow,scale:1.44,alpha:.04,duration:1700,
     yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
-  scene.tweens.add({targets:rim,scale:1.14,alpha:0,duration:1900,
+  if(!reducedMotion())scene.tweens.add({targets:rim,scale:1.14,alpha:0,duration:1900,
     yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
 
   const mark=(x:number,y:number,label:string,color:string)=>{

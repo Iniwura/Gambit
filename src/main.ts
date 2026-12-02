@@ -13,6 +13,8 @@ import {mountNeutralPractice} from './blacksite/neutral-practice-ui';
 import {buildPracticeDebrief} from './tactical-report.mjs';
 import {renderReactorDeck} from './visual/arena';
 import {makeFighter} from './visual/characters';
+import {mountPracticeAudio,playPracticeCue,reducedMotion} from './visual/practice-audio';
+import {practiceImpactCue} from './visual/practice-cues.mjs';
 import type {SquadResult,FighterPlan} from './chain/squad-sepolia';
 
 /**
@@ -36,6 +38,7 @@ let selectedPracticeStyle:PracticeStyle='reactive';
 type Actor={shell:Phaser.GameObjects.Container,origin:{x:number,y:number}};
 const names=['STRIKE','GUARD','FLANK'];
 const mobileDeck=createMobileDeck();
+mountPracticeAudio();
 // Observations ONLY: the trainer never commands combat, wallet or scoring.
 function emitLocalPractice(detail:Record<string,unknown>){
   window.dispatchEvent(new CustomEvent('gambit:practice-event',{detail}));
@@ -114,7 +117,7 @@ class GambitArena extends Phaser.Scene {
     emitLocalPractice({type:'reset',phase:'intro'});
     this.intro();
     this.keyboardListener=(e:KeyboardEvent)=>{
-      if(e.target instanceof HTMLInputElement)return;
+      if(e.target instanceof Element&&e.target.closest('input,[data-presentation-control]'))return;
       if(document.body.dataset.gambitFeatureOverlay)return;
       if(!this.active||this.busy||this.finished)return;
       const key=e.key.toLowerCase();
@@ -386,6 +389,25 @@ class GambitArena extends Phaser.Scene {
     const tint=outcome===1?C.cyan:outcome===2?C.pink:C.gold;
     const winnerX=outcome===1?585:outcome===2?855:720;
     const effectDepth=1850;
+    const cue=practiceImpactCue(index,outcome);
+    if(cue)playPracticeCue(cue);
+    // Reduced motion keeps the exact same round timing and textual outcome,
+    // but uses stationary, low-intensity feedback rather than recoil/flashes.
+    if(reducedMotion()||outcome===0){
+      const outline=this.add.circle(winnerX,y,38,tint,.04).setDepth(effectDepth)
+        .setStrokeStyle(3,tint,.78);
+      this.time.delayedCall(630,()=>outline.destroy());
+      return;
+    }
+    // Short, bounded impact debris. Deterministic cosmetic geometry only.
+    for(let i=0;i<8;i++){
+      const theta=i*Math.PI/4,reach=36+(i%3)*12;
+      const particle=this.add.rectangle(winnerX,y-7,6+(i%2)*3,3,tint,.85)
+        .setRotation(theta).setDepth(effectDepth+1);
+      this.tweens.add({targets:particle,x:winnerX+Math.cos(theta)*reach,
+        y:y-7+Math.sin(theta)*reach,alpha:0,duration:330+i%3*55,
+        ease:'Quad.easeOut',onComplete:()=>particle.destroy()});
+    }
 
     // Outcome halo: a consistent visual language for all fighter classes.
     const halo=this.add.circle(winnerX,y,20,tint,.07).setDepth(effectDepth);
@@ -500,6 +522,7 @@ class GambitArena extends Phaser.Scene {
     };
     window.addEventListener('gambit:mobile-control',touchStart);
     const enterKey=(e:KeyboardEvent)=>{
+      if(e.target instanceof Element&&e.target.closest('[data-presentation-control]'))return;
       if(document.body.dataset.gambitFeatureOverlay)return;
       if(e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();begin();}
     };
@@ -554,6 +577,7 @@ class GambitArena extends Phaser.Scene {
       return;
     }
     this.busy=true;
+    playPracticeCue('lock');
     this.match=resolved.match;
     const event=resolved.event;
     this.lastDebrief=null;
@@ -577,10 +601,15 @@ class GambitArena extends Phaser.Scene {
     for(let i=0;i<3;i++){
       const lane=event.lanes[i];
       const ally=this.actors[lane.challengerIndex],enemy=this.actors[lane.defenderIndex+3],y=lanesY[i];
-      this.tweens.add({targets:ally.shell,x:585,y,scale:0.82,delay:i*155,
-        duration:385,ease:'Sine.easeOut'});
-      this.tweens.add({targets:enemy.shell,x:855,y,scale:0.82,delay:i*155,
-        duration:385,ease:'Sine.easeOut'});
+      if(reducedMotion()){
+        ally.shell.setPosition(585,y).setScale(.82);
+        enemy.shell.setPosition(855,y).setScale(.82);
+      }else{
+        this.tweens.add({targets:ally.shell,x:585,y,scale:0.82,delay:i*155,
+          duration:385,ease:'Sine.easeOut'});
+        this.tweens.add({targets:enemy.shell,x:855,y,scale:0.82,delay:i*155,
+          duration:385,ease:'Sine.easeOut'});
+      }
     }
     // Stage outcomes one by one. Game logic remains committed atomically;
     // only public LOCAL PRACTICE results are presented. No lane information
@@ -624,7 +653,8 @@ class GambitArena extends Phaser.Scene {
             18,C.white,true).setOrigin(.5).setDepth(2080);
           this.tweens.add({targets:pressure,alpha:0,y:394,delay:300,
             duration:650,onComplete:()=>pressure.destroy()});
-          this.cameras.main.shake(115,.0013);
+          if(!reducedMotion())this.cameras.main.shake(115,.0013);
+          playPracticeCue('reactor');
           this.notice.setText(event.pointsA>event.pointsB?
             'REACTOR ADVANTAGE · +'+event.pointsA+' PRESSURE':
             event.pointsB>event.pointsA?
@@ -639,7 +669,8 @@ class GambitArena extends Phaser.Scene {
         const unit=this.actors[i];
         const assignedLane=i<3?FORMATIONS[this.formation].slots.indexOf(i):-1;
         const y=assignedLane<0?unit.origin.y:[299,407,515][assignedLane];
-        this.tweens.add({targets:unit.shell,x:unit.origin.x,y,scale:1,angle:0,duration:400});
+        if(reducedMotion())unit.shell.setPosition(unit.origin.x,y).setScale(1).setAngle(0);
+        else this.tweens.add({targets:unit.shell,x:unit.origin.x,y,scale:1,angle:0,duration:400});
       }
     });
     this.time.delayedCall(2680,()=>{
@@ -790,6 +821,7 @@ class GambitArena extends Phaser.Scene {
   }
   private gameOver(){
     this.finished=true;this.active=false;this.writeState('finished');
+    playPracticeCue(this.match.winner===1?'victory':this.match.winner===2?'defeat':'draw');
     const result=this.match.winner===0?'DRAW':this.match.winner===1?'VICTORY':'DEFEAT';
     const summary=buildPracticeMatchDebrief(this.match);
     const overlay=this.add.container(0,0).setDepth(7200);

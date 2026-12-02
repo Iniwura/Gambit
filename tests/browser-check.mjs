@@ -9,6 +9,7 @@ let passed=0;
 async function runCase(label,viewport){
   const context=await browser.newContext({viewport,deviceScaleFactor:1,isMobile:viewport.width<600,hasTouch:viewport.width<600});
   const page=await context.newPage();
+  if(label==='mobile')await page.emulateMedia({reducedMotion:'reduce'});
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
@@ -18,6 +19,8 @@ async function runCase(label,viewport){
   await canvas.waitFor({state:'visible'});
   await page.locator('#game-state[data-phase="intro"]').waitFor({state:"attached",timeout:15000});
   assert.equal(await page.locator('#status').textContent(),'LOCAL PRACTICE · NOT ENCRYPTED');
+  const sound=page.locator(viewport.width<700?'#gambit-practice-sound-mobile':'#gambit-practice-sound');
+  assert.equal(await sound.getAttribute('aria-pressed'),'false','audio is opt-in');
   await page.screenshot({path:'browser-evidence/'+label+'-intro.png'});
   // Exercise the real visible entry control on both viewport sizes.
   const startBounds=await canvas.boundingBox();
@@ -50,6 +53,10 @@ async function runCase(label,viewport){
       await page.mouse.click(r.x+r.width*(1261/1440),r.y+r.height*(754/810));
     }
     await page.locator('#game-state[data-phase="resolving"]').waitFor({state:"attached",timeout:5000});
+    if(turn===0){
+      await page.locator('#game-state[data-active-lane="1"]').waitFor({state:'attached',timeout:15000});
+      await page.screenshot({path:'browser-evidence/'+label+'-first-impact.png'});
+    }
     try{
       // CI hosts may throttle the Phaser animation clock under contention.
       // This still requires the real state transition, never a forced result.
