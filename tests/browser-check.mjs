@@ -145,8 +145,42 @@ async function runCase(label,viewport){
   passed++;
   await context.close();
 }
+async function checkTabletLauncherLayout(){
+  const context=await browser.newContext({viewport:{width:768,height:1024}});
+  try{
+    const page=await context.newPage();
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    const response=await page.goto(ROOT,{waitUntil:'networkidle',timeout:35000});
+    assert.equal(response.status(),200,'tablet game page should load');
+    const bar=page.locator('#gambit-desktop-launcher-bar');
+    await bar.waitFor({state:'visible',timeout:10000});
+    await page.waitForFunction(()=>document.querySelectorAll('#gambit-desktop-launcher-bar>button').length>=5,
+      null,{timeout:8000});
+    const layout=await bar.evaluate(el=>{
+      const buttons=[...el.querySelectorAll('button')].map(node=>{
+        const r=node.getBoundingClientRect();
+        return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};
+      });
+      return {clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,
+        overflow:getComputedStyle(el).overflowX,buttons};
+    });
+    assert.equal(layout.overflow,'auto','tablet toolbar must support horizontal scrolling');
+    assert.ok(layout.buttons.length>=5,'tablet toolbar must expose every configured desktop launcher');
+    assert.ok(layout.buttons.every(b=>Math.abs(b.top-layout.buttons[0].top)<1),
+      'tablet launchers must stay on one row');
+    assert.ok(layout.buttons.every(b=>b.left>=0&&b.right<=768),
+      'tablet launchers must remain within the viewport');
+    await page.screenshot({path:'browser-evidence/tablet-launcher-toolbar.png'});
+    assert.equal(errors.length,0,'no tablet launcher errors: '+errors.join(' / '));
+    passed++;
+    console.log('PASS tablet launcher toolbar · single-row scroll, no clipping or errors');
+    await context.close();
+  }finally{await context.close();}
+}
 try{
   await runCase('desktop',{width:1440,height:900});
+  await runCase('tablet',{width:768,height:1024});
   await runCase('mobile',{width:390,height:844});
   console.log('GAMBIT browser pass: '+passed+' viewports');
 }finally{await browser.close();}
