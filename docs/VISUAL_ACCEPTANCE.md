@@ -75,3 +75,8 @@ The initial mobile FIT correction removed horizontal clipping but reduced the en
 ## Portrait viewport refinement — 3 December 2026
 
 The first 4:3 portrait composition showed both squads, but hiding the redundant Phaser control strip left unused space below the battlefield and clipped the outer team headings. The viewport is now 1080×700 (world x=180..1260, y=0..700): it keeps the HUD, three lanes, all six fighters and reactor while excluding the unused lower desktop-control area. The cyan/violet headings move inward on portrait. The 3D overlay is capped at 20fps during combat and 24fps while idle; Phaser remains responsible for gameplay and primary effects. This is a render-budget safeguard for low-power/software-rendered devices, not a claim of physical-device performance. Browser CI must still confirm timers, interactions and fresh screenshots.
+
+
+## Local practice resolution timing — 3 December 2026
+
+A reproducible browser case with a draw outcome left local practice in RESOLVING after only lanes 1 and 2 had presented. The strategy result was already committed atomically; the failure was in the staged presentation scheduler. Lane staging and end-of-round presentation now use bounded wall-clock callbacks with scene-shutdown cancellation. If the Phaser scene clock is paused, the scheduler resumes it and its tweens before continuing. Presentation exceptions are isolated from committed match results and counted for acceptance tests. Browser tests require three callback starts/completions, all three lane traces, zero effect errors and a completed round. This fallback is local-practice presentation only; it does not affect or reveal encrypted onchain results.

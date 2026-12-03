@@ -23,7 +23,7 @@ import type {SquadResult,FighterPlan} from './chain/squad-sepolia';
  * Gameplay and visual presentation are intentionally decoupled.
  */
 const W=1440,H=810;
-// Portrait uses a deliberate 4:3 tactical viewport: both squads and the
+// Portrait uses a dedicated 1080×700 tactical viewport: both squads and the
 // reactor stay visible while outer decorative deck edges are cropped.
 const MOBILE_PORTRAIT=window.matchMedia('(max-width:700px) and (orientation:portrait)').matches;
 const GAME_WIDTH=MOBILE_PORTRAIT?1080:W;
@@ -75,9 +75,11 @@ class GambitArena extends Phaser.Scene {
   private buttons:Phaser.GameObjects.Container[]=[];
   private keyboardListener?: (e:KeyboardEvent)=>void;
   private watchingVerifiedDuel=false;
+  private practicePresentationTimers=new Set<number>();
   constructor(){super('GambitArena');}
 
   create(){
+    this.clearPracticePresentationTimers();
     // Phaser Scene.restart() reuses this class instance. All mutable gameplay
     // state and GameObject references MUST be reset on every create().
     // A fresh local opponent scenario on rematch: no wallet, signing,
@@ -140,6 +142,7 @@ class GambitArena extends Phaser.Scene {
     };
     window.addEventListener('keydown',this.keyboardListener);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{
+      this.clearPracticePresentationTimers();
       if(this.keyboardListener)window.removeEventListener('keydown',this.keyboardListener);
       this.game.events.off('gambit:verified-duel',this.showVerifiedDuel,this);
       this.game.events.off('gambit:verified-squad',this.showVerifiedSquad,this);
@@ -165,6 +168,11 @@ class GambitArena extends Phaser.Scene {
   }
 
   update(){
+    const state=document.getElementById('game-state');
+    if(state){
+      state.dataset.sceneClockPaused=String(this.time.paused);
+      state.dataset.sceneTimeScale=String(this.time.timeScale);
+    }
     const view=this.cameras.main.worldView;
     modelLayer.setCameraView(view.x,view.y,view.width,view.height);
     for(const actor of this.actors){
@@ -619,6 +627,27 @@ class GambitArena extends Phaser.Scene {
     });
   }
 
+  private clearPracticePresentationTimers(){
+    for(const timer of this.practicePresentationTimers)window.clearTimeout(timer);
+    this.practicePresentationTimers.clear();
+  }
+
+  // Local practice results are already committed atomically. Stage their
+  // visual presentation on wall-clock timers so a Phaser scene-clock pause
+  // cannot strand the match in RESOLVING. Shutdown always cancels pending work.
+  private schedulePracticePresentation(delay:number,callback:()=>void){
+    const timer=window.setTimeout(()=>{
+      this.practicePresentationTimers.delete(timer);
+      if(this.watchingVerifiedDuel)return;
+      if(this.time.paused){
+        this.time.paused=false;
+        this.tweens.resumeAll();
+      }
+      callback();
+    },delay);
+    this.practicePresentationTimers.add(timer);
+  }
+
   private lockPlan(){
     if(!this.active||this.busy||this.finished||this.watchingVerifiedDuel)return;
     let resolved:ReturnType<typeof commitSquadTurn>;
@@ -651,6 +680,10 @@ class GambitArena extends Phaser.Scene {
     if(stateEl){
       stateEl.dataset.lastLaneCount=String(event.lanes.length);
       stateEl.dataset.enemyFormation=FORMATIONS[event.formationB].name;
+      stateEl.dataset.laneCallbackStarts='0';
+      stateEl.dataset.laneCallbackCompletes='0';
+      stateEl.dataset.roleEffectErrors='0';
+      stateEl.dataset.practiceTimerSource='wall-clock';
     }
     this.notice.setText('Resolving all three tactical duels…');
     this.hint.setText('Every fighter executes its own independent conditional plan.');
@@ -669,15 +702,22 @@ class GambitArena extends Phaser.Scene {
     // only public LOCAL PRACTICE results are presented. No lane information
     // is inferred or animated for Zama onchain verified results.
     for(let i=0;i<3;i++){
-      this.time.delayedCall(650+i*480,()=>{
+      this.schedulePracticePresentation(650+i*480,()=>{
         if(this.watchingVerifiedDuel)return;
         const lane=event.lanes[i],outcome=lane.outcome,y=lanesY[i];
+        const stateEl=document.getElementById('game-state');
+        if(stateEl)stateEl.dataset.laneCallbackStarts=String(Number(stateEl.dataset.laneCallbackStarts||0)+1);
         const color=outcome===1?C.cyan:outcome===2?C.pink:C.gold;
         const line=this.add.rectangle(720,y,532,96,color,.065).setDepth(1100)
           .setStrokeStyle(2,color,.83);
         this.tweens.add({targets:line,alpha:0,delay:210,duration:510,
           onComplete:()=>line.destroy()});
-        this.playRoleEffect(lane.challengerIndex,lane.defenderIndex,outcome,y);
+        try{
+          this.playRoleEffect(lane.challengerIndex,lane.defenderIndex,outcome,y);
+        }catch(error){
+          if(stateEl)stateEl.dataset.roleEffectErrors=String(Number(stateEl.dataset.roleEffectErrors||0)+1);
+          console.warn('GAMBIT local role effect skipped; committed result is preserved.',error);
+        }
         const label=outcome===1?'CYAN WINS':outcome===2?'VIOLET WINS':'DRAW';
         const verdict=this.text(720,y-55,
           (i+1)+' / 3   '+lane.role+' vs '+lane.enemyRole+'   ·   '+label,
@@ -687,10 +727,10 @@ class GambitArena extends Phaser.Scene {
         const trace=insight.lanes[i];
         this.hint.setText('LANE '+(i+1)+' · '+trace.role.toUpperCase()+' '+
           (trace.ownCounterActivated?'COUNTER ACTIVATED':'OPENING ORDER EXECUTED'));
-        const stateEl=document.getElementById('game-state');
         if(stateEl){
           stateEl.dataset.activeLane=String(i+1);
           stateEl.dataset.lastLaneOrder=(stateEl.dataset.lastLaneOrder||'')+String(i+1);
+          stateEl.dataset.laneCallbackCompletes=String(Number(stateEl.dataset.laneCallbackCompletes||0)+1);
           if(i===2)stateEl.dataset.lastRoleEffects='3';
         }
         if(i===2){
@@ -718,7 +758,7 @@ class GambitArena extends Phaser.Scene {
     }
     // The third lane starts at 1610ms. Wait for the longest role-specific
     // approach/recoil animation before returning fighters to formation.
-    this.time.delayedCall(2220,()=>{
+    this.schedulePracticePresentation(2220,()=>{
       if(this.watchingVerifiedDuel)return;
       for(let i=0;i<this.actors.length;i++){
         const unit=this.actors[i];
@@ -727,7 +767,7 @@ class GambitArena extends Phaser.Scene {
         this.tweens.add({targets:unit.shell,x:unit.origin.x,y,scale:1,angle:0,duration:400});
       }
     });
-    this.time.delayedCall(2680,()=>{
+    this.schedulePracticePresentation(2680,()=>{
       if(this.watchingVerifiedDuel)return;
       this.busy=false;
       this.lastDebrief={...buildPracticeDebrief(event),note:insight.headline};

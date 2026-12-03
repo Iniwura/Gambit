@@ -13,6 +13,7 @@ async function run(viewport){
   const page=await ctx.newPage();
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
+  page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
   const response=await page.goto(root,{waitUntil:'networkidle',timeout:35000});
   assert.equal(response.status(),200);
   await page.locator('#game-state[data-phase="intro"]').waitFor({timeout:15000});
@@ -74,6 +75,11 @@ async function run(viewport){
   }
   const effects=await state.evaluate(el=>({
     starts:Number(el.dataset.roleEffectStarts||0),
+    callbacks:Number(el.dataset.laneCallbackStarts||0),
+    completedCallbacks:Number(el.dataset.laneCallbackCompletes||0),
+    effectErrors:Number(el.dataset.roleEffectErrors||0),
+    timerSource:el.dataset.practiceTimerSource,
+    clockPaused:el.dataset.sceneClockPaused,
     lanes:el.dataset.lastLaneOrder||'',
     completed:el.dataset.lastRoleEffects||'',
     phase:el.dataset.phase
@@ -84,6 +90,9 @@ async function run(viewport){
     'the final lane must publish the completion marker: '+JSON.stringify(effects));
   assert.equal(effects.starts,3,
     'each lane must invoke its role-specific effect: '+JSON.stringify(effects));
+  assert.equal(effects.callbacks,3,'all three wall-clock lane callbacks must start: '+JSON.stringify(effects));
+  assert.equal(effects.completedCallbacks,3,'all three lane callbacks must complete: '+JSON.stringify(effects));
+  assert.equal(effects.effectErrors,0,'no role presentation may fail: '+JSON.stringify(effects));
   await page.waitForFunction(()=>{
     const phase=document.getElementById('game-state')?.dataset.phase;
     return phase==='ready'||phase==='finished';
