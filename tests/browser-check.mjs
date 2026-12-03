@@ -39,6 +39,9 @@ async function runCase(label,viewport){
     assert.equal(await launcherBar.isVisible(),false,'desktop toolbar is hidden on mobile');
     assert.equal(await page.locator('#gambit-chain-launch').isVisible(),false,
       'legacy desktop Sepolia launcher must not float over the mobile arena');
+    const chain=page.locator('#gambit-chain-mobile-launch');
+    await chain.waitFor({state:'visible'});
+    assert.match(await chain.textContent(),/SEPOLIA/);
     const hotseat=page.locator('#gambit-arena-hotseat-mobile-open');
     await hotseat.waitFor({state:'visible'});
     assert.equal((await hotseat.textContent()).trim(),'ARENA · LOCAL HOTSEAT');

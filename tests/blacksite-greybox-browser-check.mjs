@@ -45,8 +45,12 @@ async function runScenario(label,viewport){
     if(viewport.width<700){
       assert.equal(await page.locator('#gambit-blacksite-open').isVisible(),false,
         'fixed desktop BLACKSITE launcher must not collide with mobile wallet controls');
-      assert.equal(await page.locator('#gambit-chain-launch').isVisible(),true,
-        'legacy Sepolia access must remain available while Arena is active');
+      assert.equal(await page.locator('#gambit-chain-launch').isVisible(),false,
+        'fixed legacy Sepolia launcher must not overlap mobile gameplay');
+      assert.equal(await page.locator('#gambit-chain-mobile-launch').isVisible(),true,
+        'legacy Sepolia access must remain available through the in-flow mobile launcher');
+      assert.equal(await page.locator('#gambit-chain-dialog').isVisible(),false,
+        'BLACKSITE must not open or stack a wallet dialog');
     }
     assert.match(await overlay.textContent(),/NOT ENCRYPTED/);
     assert.match(await overlay.textContent(),/NO WALLET/);
@@ -121,6 +125,17 @@ async function runScenario(label,viewport){
     assert.equal(await page.locator('#game-state').getAttribute('data-phase'),'intro');
     assert.equal(await page.locator('#game-state').getAttribute('data-practice-seed'),
       initialPracticeSeed);
+    if(viewport.width<700){
+      const chainLaunch=page.locator('#gambit-chain-mobile-launch');
+      await chainLaunch.tap();
+      const chainDialog=page.locator('#gambit-chain-dialog');
+      assert.equal(await chainDialog.isVisible(),true,'mobile Sepolia launcher must actually open the real dialog');
+      assert.match(await page.locator('#gambit-chain-status').textContent(),/No transactions sent/);
+      await chainDialog.getByRole('button',{name:'Close',exact:true}).tap();
+      assert.equal(await chainDialog.isVisible(),false);
+      assert.equal(await page.locator('#game-state').getAttribute('data-practice-seed'),initialPracticeSeed);
+      assert.equal(await page.locator('#game-state').getAttribute('data-phase'),'intro');
+    }
     assert.deepEqual(errors,[],label+' browser must not have uncaught exceptions');
     console.log('GAMBIT_BLACKSITE_GREYBOX_BROWSER '+JSON.stringify({
       viewport:label,start:'briefing',mission:'actual local guesses',
