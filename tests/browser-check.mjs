@@ -90,6 +90,13 @@ async function runCase(label,viewport){
       await page.mouse.click(r.x+r.width*(1261/1440),r.y+r.height*(754/810));
     }
     await page.locator('#game-state[data-phase="resolving"]').waitFor({state:"attached",timeout:5000});
+    if(turn===0){
+      await page.locator('#game-state[data-active-lane="1"]').waitFor({state:'attached',timeout:3000});
+      const choreography=await page.locator('#game-state').getAttribute('data-last-combat-choreography');
+      assert.ok(['scout','guardian','striker','draw'].includes(choreography),
+        'first resolved lane must publish its local presentation profile');
+      await page.screenshot({path:'browser-evidence/'+label+'-first-impact.png'});
+    }
     try{
       // CI hosts may throttle the Phaser animation clock under contention.
       // This still requires the real state transition, never a forced result.

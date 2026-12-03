@@ -1,3 +1,7 @@
+## Combat screenshot evidence — 3 December 2026
+
+The desktop/mobile browser suite now captures the first real local-practice lane impact immediately after the lane resolves, not only the settled post-round screen. It asserts that a valid role-specific or draw choreography profile was selected. These images help reviewers inspect actual combat timing and motion; they do not establish final art quality or authenticated online lane results.
+
 ## Navigation and launcher layout fix — 3 December 2026
 
 Chromium screenshot review found a desktop launcher cluster and an unlabeled mobile Arena Hotseat control. Added a single accessible desktop toolbar that consolidates Training, Commander, BLACKSITE, Hotseat and configured Sepolia launchers without changing their handlers. Mobile hides the desktop toolbar and legacy floating Sepolia control; the Hotseat mobile clone now has its proper label. Browser checks assert desktop launcher bounds/non-overlap and mobile visibility/non-empty labels.

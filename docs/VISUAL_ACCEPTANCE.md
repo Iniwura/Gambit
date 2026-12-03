@@ -6,6 +6,7 @@
 
 The browser CI captures real Chromium images after Phaser starts, without an intro overlay:
 - `desktop-arena-ready.png` and `mobile-arena-ready.png`
+- `desktop-first-impact.png` and `mobile-first-impact.png`
 - `desktop-after-first-round.png` and `mobile-after-first-round.png`
 - `mobile-command-deck.png`
 
