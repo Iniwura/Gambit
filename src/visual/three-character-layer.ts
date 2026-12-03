@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import {
+  createWeaponEffectRig, disposeWeaponEffectRig, triggerWeaponEffect,
+  updateWeaponEffect, type WeaponEffectRig
+} from './weapon-effects';
 
 const WIDTH=1440;
 const HEIGHT=810;
@@ -14,13 +18,15 @@ type MaterialState={material:THREE.Material,opacity:number,transparent:boolean,d
 type ActorState={
   root:THREE.Group,role:number,team:Team,mixer:THREE.AnimationMixer|null,
   clips:THREE.AnimationClip[],currentAction:THREE.AnimationAction|null,
-  materials:MaterialState[],alpha:number,disposed:boolean,generation:number
+  materials:MaterialState[],alpha:number,disposed:boolean,generation:number,
+  model:THREE.Group|null,weaponRig:WeaponEffectRig|null,weaponReady:boolean
 };
 
 export interface ModelAvatar {
   ready:Promise<void>;
   sync(x:number,y:number,angle:number,scaleX:number,scaleY:number,alpha:number):void;
   play(name:string,timeScale?:number):boolean;
+  weaponCue(targetX?:number,targetY?:number):boolean;
   dispose():void;
 }
 export interface ThreeCharacterLayer {
@@ -55,6 +61,13 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
     gameState.dataset.modelActors='0';
     delete gameState.dataset.modelLoadError;
     delete gameState.dataset.lastModelAnimation;
+    gameState.dataset.weaponAnchorActors='0';
+    gameState.dataset.weaponScoutActors='0';
+    gameState.dataset.weaponGuardianActors='0';
+    gameState.dataset.weaponStrikerActors='0';
+    gameState.dataset.weaponCueStarts='0';
+    gameState.dataset.weaponCueFailures='0';
+    gameState.dataset.weaponCueRoles='';
   }
 
   let renderer:THREE.WebGLRenderer;
@@ -72,7 +85,7 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
     }
     setStatus('Original 3D models unavailable; temporary visual fallback remains active.');
     const failed=(failure:Error):ModelAvatar=>({
-      ready:Promise.reject(failure),sync(){},play(){return false;},dispose(){}
+      ready:Promise.reject(failure),sync(){},play(){return false;},weaponCue(){return false;},dispose(){}
     });
     return {addFighter(){return failed(new Error(reason));},setCameraView(){},clear(){},dispose(){canvas.remove();}};
   }
@@ -124,6 +137,16 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
   let lastRender=0;
   let disposed=false;
 
+  function publishWeaponMetrics(){
+    if(!gameState)return;
+    const counts=[0,0,0];
+    for(const actor of actors)if(actor.weaponReady)counts[actor.role]++;
+    gameState.dataset.weaponScoutActors=String(counts[0]);
+    gameState.dataset.weaponGuardianActors=String(counts[1]);
+    gameState.dataset.weaponStrikerActors=String(counts[2]);
+    gameState.dataset.weaponAnchorActors=String(counts[0]+counts[1]+counts[2]);
+  }
+
   function startIdle(state:ActorState){
     if(!state.mixer||state.disposed||reducedMotion())return;
     const clip=state.clips.find(item=>item.name==='Sentinel')||state.clips[0];
@@ -139,10 +162,12 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
     if(state.disposed)return;
     state.disposed=true;
     state.mixer?.stopAllAction();
+    if(state.weaponRig)disposeWeaponEffectRig(state.weaponRig);
     state.root.removeFromParent();
     for(const item of state.materials)item.material.dispose();
     state.materials.length=0;
     actors.delete(state);
+    publishWeaponMetrics();
   }
   function setActorAlpha(state:ActorState,alpha:number){
     const next=THREE.MathUtils.clamp(Number.isFinite(alpha)?alpha:1,0,1);
@@ -162,7 +187,8 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
     const team:Team=enemy?'violet':'cyan';
     const state:ActorState={
       root:new THREE.Group(),role:roleIndex,team,mixer:null,clips:[],
-      currentAction:null,materials:[],alpha:1,disposed:false,generation
+      currentAction:null,materials:[],alpha:1,disposed:false,generation,
+      model:null,weaponRig:null,weaponReady:false
     };
     scene.add(state.root);
     state.root.position.set(x,HEIGHT-(y+FOOT_OFFSET),0);
@@ -205,6 +231,10 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
       });
 
       state.root.add(model);
+      state.model=model;
+      state.weaponRig=createWeaponEffectRig(model,scene,roleIndex as 0|1|2,team);
+      state.weaponReady=state.weaponRig.ready;
+      publishWeaponMetrics();
       const mixer=new THREE.AnimationMixer(model);
       state.mixer=mixer;
       state.clips=rig.animations;
@@ -249,6 +279,18 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
         if(gameState)gameState.dataset.lastModelAnimation=name;
         return true;
       },
+      weaponCue(targetX,targetY){
+        if(state.disposed||!state.weaponRig)return false;
+        const started=triggerWeaponEffect(state.weaponRig,targetX,targetY);
+        if(started&&gameState){
+          const roleName=state.role===0?'scout':state.role===1?'guardian':'striker';
+          gameState.dataset.weaponCueStarts=String(Number(gameState.dataset.weaponCueStarts||'0')+1);
+          const prior=gameState.dataset.weaponCueRoles||'';
+          gameState.dataset.weaponCueRoles=prior?prior+','+roleName:roleName;
+          gameState.dataset.lastWeaponCue=roleName;
+        }
+        return started;
+      },
       dispose(){disposeActor(state);}
     };
   }
@@ -258,6 +300,14 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
     for(const state of [...actors])disposeActor(state);
     if(gameState){
       gameState.dataset.modelActors='0';
+      gameState.dataset.weaponAnchorActors='0';
+      gameState.dataset.weaponScoutActors='0';
+      gameState.dataset.weaponGuardianActors='0';
+      gameState.dataset.weaponStrikerActors='0';
+      gameState.dataset.weaponCueStarts='0';
+      gameState.dataset.weaponCueFailures='0';
+      gameState.dataset.weaponCueRoles='';
+      delete gameState.dataset.lastWeaponCue;
       delete gameState.dataset.modelProjectionError;
       delete gameState.dataset.modelProjectedActors;
       delete gameState.dataset.modelInFrameActors;
@@ -313,6 +363,10 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
     const delta=lastRender?Math.min((timestamp-lastRender)/1000,0.05):1/30;
     lastRender=timestamp;
     if(!reducedMotion())for(const actor of actors)actor.mixer?.update(delta);
+    for(const actor of actors){
+      actor.root.updateMatrixWorld(true);
+      if(actor.weaponRig)updateWeaponEffect(actor.weaponRig,timestamp);
+    }
     renderer.render(scene,camera);
     if(gameState){
       gameState.dataset.modelTriangles=String(renderer.info.render.triangles);
