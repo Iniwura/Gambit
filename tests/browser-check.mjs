@@ -17,7 +17,15 @@ async function runCase(label,viewport){
   const canvas=page.locator('#app canvas:not(#gambit-model-layer)');
   await canvas.waitFor({state:'visible'});
   await page.locator('#game-state[data-phase="intro"]').waitFor({state:"attached",timeout:15000});
-  await page.locator('#game-state[data-models-ready="true"][data-model-actors="6"]').waitFor({state:'attached',timeout:45000});
+  await page.locator('#game-state[data-models-ready="true"][data-model-actors="6"][data-weapon-anchor-actors="6"]').waitFor({state:'attached',timeout:45000});
+  const weaponAnchors=await page.locator('#game-state').evaluate(el=>({
+    total:Number(el.dataset.weaponAnchorActors||0),
+    scout:Number(el.dataset.weaponScoutActors||0),
+    guardian:Number(el.dataset.weaponGuardianActors||0),
+    striker:Number(el.dataset.weaponStrikerActors||0)
+  }));
+  assert.deepEqual(weaponAnchors,{total:6,scout:2,guardian:2,striker:2},
+    'both factions must have all three original weapon anchor rigs');
   const modelCanvas=page.locator('#gambit-model-layer');
   assert.equal(await modelCanvas.count(),1,'original 3D character layer must be mounted');
   assert.equal(await modelCanvas.evaluate(node=>getComputedStyle(node).pointerEvents),'none',
