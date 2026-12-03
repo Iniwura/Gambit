@@ -182,7 +182,7 @@ async function checkTabletLauncherLayout(){
 }
 try{
   await runCase('desktop',{width:1440,height:900});
-  await runCase('tablet',{width:768,height:1024});
+  await checkTabletLauncherLayout();
   await runCase('mobile',{width:390,height:844});
   console.log('GAMBIT browser pass: '+passed+' viewports');
 }finally{await browser.close();}
