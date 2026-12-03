@@ -61,6 +61,7 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
     gameState.dataset.modelActors='0';
     delete gameState.dataset.modelLoadError;
     delete gameState.dataset.lastModelAnimation;
+    gameState.dataset.modelSceneInventory='';
     gameState.dataset.weaponAnchorActors='0';
     gameState.dataset.weaponScoutActors='0';
     gameState.dataset.weaponGuardianActors='0';
@@ -215,6 +216,26 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
         throw new Error('Original model actor was disposed before loading completed.');
       }
       const model=cloneSkeleton(rig.scene);
+      let sceneNodeCount=0;
+      let skinnedMeshCount=0;
+      const relevantSceneNodes:string[]=[];
+      model.traverse(object=>{
+        sceneNodeCount++;
+        if(object.name&&/(hand|rifle|sword|muzzle)/i.test(object.name)){
+          relevantSceneNodes.push(object.type+':'+object.name);
+        }
+        const candidate=object as THREE.SkinnedMesh;
+        if(candidate.isSkinnedMesh){
+          skinnedMeshCount++;
+          relevantSceneNodes.push('SKINNED:'+object.name+':bones='+(candidate.skeleton?.bones.length??0));
+        }
+      });
+      if(gameState){
+        const prior=gameState.dataset.modelSceneInventory||'';
+        const entry='role'+roleIndex+'-'+team+':nodes='+sceneNodeCount+'/skinned='+skinnedMeshCount+
+          '['+relevantSceneNodes.join(',')+']';
+        gameState.dataset.modelSceneInventory=prior?prior+'||'+entry:entry;
+      }
       const bounds=new THREE.Box3().setFromObject(model);
       const size=bounds.getSize(new THREE.Vector3());
       const center=bounds.getCenter(new THREE.Vector3());
@@ -325,6 +346,7 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
       gameState.dataset.weaponCueFailures='0';
       gameState.dataset.weaponCueRoles='';
       delete gameState.dataset.lastWeaponCue;
+      gameState.dataset.modelSceneInventory='';
       delete gameState.dataset.modelProjectionError;
       delete gameState.dataset.modelProjectedActors;
       delete gameState.dataset.modelInFrameActors;
