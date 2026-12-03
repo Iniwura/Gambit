@@ -1,3 +1,7 @@
+## Tablet launcher regression — 3 December 2026
+
+The first integrated browser run caught the local Hotseat entry outside the 820px tablet viewport after it was moved into the shared scrollable toolbar. The toolbar now prioritizes Hotseat as its first visible item at tablet widths; remaining tools stay horizontally reachable. The existing tablet browser check asserts the Hotseat button is fully inside the viewport and receives pointer input.
+
 ## Combat screenshot evidence — 3 December 2026
 
 The desktop/mobile browser suite now captures the first real local-practice lane impact immediately after the lane resolves, not only the settled post-round screen. It asserts that a valid role-specific or draw choreography profile was selected. These images help reviewers inspect actual combat timing and motion; they do not establish final art quality or authenticated online lane results.

@@ -32,6 +32,8 @@ button{font:inherit}a{color:#8bedf9}
     justify-content:flex-start;overflow-x:auto;overflow-y:hidden;
     scrollbar-width:none;pointer-events:auto;
   }
+  /* Keep the most-used local Arena entry visible before the scrollable tools. */
+  #gambit-desktop-launcher-bar>#gambit-arena-hotseat-open{order:-1}
   #gambit-desktop-launcher-bar::-webkit-scrollbar{display:none}
 }
 @media(max-width:700px){

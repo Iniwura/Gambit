@@ -48,3 +48,8 @@ The current isolated visual branch adds role-specific suit details, bounded loca
 ## Navigation review — 3 December 2026
 
 The desktop launcher cluster is now consolidated into one responsive toolbar. The mobile interface hides desktop-only Sepolia controls and labels every mobile mode launcher. Browser assertions check desktop launcher overlap/viewport bounds and mobile label completeness. This is a targeted layout correction; it does not itself complete the full command-deck/home-screen design or release acceptance.
+
+
+## Tablet correction — 3 December 2026
+
+The Hotseat entry is ordered first in the horizontally scrollable tablet toolbar so the primary local Arena entry remains visible at 768–1100px widths. The independent 820px hotseat browser check verifies viewport bounds, pointer targeting, open/close behavior and no browser errors. Awaiting the integrated rerun.
