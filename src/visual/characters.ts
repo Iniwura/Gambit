@@ -17,6 +17,7 @@ export function makeFighter(scene:Phaser.Scene,index:number,x:number,y:number){
   const shadow=scene.add.ellipse(0,42,86,19,0x000000,.55);
   const ground=scene.add.ellipse(0,41,88,26,palette.edge,.035)
     .setStrokeStyle(2,palette.edge,.65).setName('selection-ring');
+  const placeholder=scene.add.container(0,0).setName('placeholder');
   const g=scene.add.graphics();
 
   // Boots, legs and shadow edges: silhouette reads at gameplay scale.
@@ -125,7 +126,8 @@ export function makeFighter(scene:Phaser.Scene,index:number,x:number,y:number){
     color:enemy?'#ffb6db':'#b0f6ff',letterSpacing:1.7,
     stroke:'#04101c',strokeThickness:3
   }).setOrigin(.5);
-  group.add([shadow,ground,g,light,visorGlint,chestLight,tag]);
+  placeholder.add([g,light,visorGlint,chestLight]);
+  group.add([shadow,ground,placeholder,tag]);
   // Small emissive details give the suit a powered, inhabited presence.
   // Respect reduced-motion preferences and never animate actor x/y while the
   // battle scene owns those coordinates for formation and combat choreography.

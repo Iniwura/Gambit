@@ -1,0 +1,296 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+
+const WIDTH=1440;
+const HEIGHT=810;
+const FOOT_OFFSET=41;
+const TARGET_HEIGHT=108;
+const MODEL_FILES=['aether-02.glb','vanguard-07.glb','ronin-04.glb'];
+
+type Team='cyan'|'violet';
+type LoadedRig={scene:THREE.Group,animations:THREE.AnimationClip[]};
+type MaterialState={material:THREE.Material,opacity:number,transparent:boolean,depthWrite:boolean};
+type ActorState={
+  root:THREE.Group,role:number,team:Team,mixer:THREE.AnimationMixer|null,
+  clips:THREE.AnimationClip[],currentAction:THREE.AnimationAction|null,
+  materials:MaterialState[],alpha:number,disposed:boolean,generation:number
+};
+
+export interface ModelAvatar {
+  ready:Promise<void>;
+  sync(x:number,y:number,angle:number,scaleX:number,scaleY:number,alpha:number):void;
+  play(name:string,timeScale?:number):boolean;
+  dispose():void;
+}
+export interface ThreeCharacterLayer {
+  addFighter(role:number,enemy:boolean,x:number,y:number):ModelAvatar;
+  clear():void;
+  dispose():void;
+}
+
+function reducedMotion(){
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+}
+function setStatus(message:string){
+  const status=document.getElementById('gambit-model-state');
+  if(status)status.textContent=message;
+}
+
+export function createThreeCharacterLayer():ThreeCharacterLayer{
+  const app=document.getElementById('app');
+  const gameState=document.getElementById('game-state');
+  if(!app)throw new Error('GAMBIT app container is missing');
+
+  const canvas=document.createElement('canvas');
+  canvas.id='gambit-model-layer';
+  canvas.setAttribute('aria-hidden','true');
+  canvas.style.cssText='position:absolute;left:0;top:0;z-index:2;display:block;pointer-events:none;';
+  app.append(canvas);
+
+  if(gameState){
+    gameState.dataset.modelsReady='false';
+    gameState.dataset.modelActors='0';
+    delete gameState.dataset.modelLoadError;
+    delete gameState.dataset.lastModelAnimation;
+  }
+
+  let renderer:THREE.WebGLRenderer;
+  try{
+    renderer=new THREE.WebGLRenderer({
+      canvas,alpha:true,antialias:true,powerPreference:'low-power',
+      premultipliedAlpha:false
+    });
+  }catch(error){
+    canvas.style.display='none';
+    const reason=error instanceof Error?error.message:String(error);
+    if(gameState){
+      gameState.dataset.modelsReady='false';
+      gameState.dataset.modelLoadError=reason;
+    }
+    setStatus('Original 3D models unavailable; temporary visual fallback remains active.');
+    const failed=(failure:Error):ModelAvatar=>({
+      ready:Promise.reject(failure),sync(){},play(){return false;},dispose(){}
+    });
+    return {addFighter(){return failed(new Error(reason));},clear(){},dispose(){canvas.remove();}};
+  }
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  renderer.setSize(WIDTH,HEIGHT,false);
+  renderer.setClearColor(0x000000,0);
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.08;
+  renderer.shadowMap.enabled=false;
+
+  const scene=new THREE.Scene();
+  const camera=new THREE.OrthographicCamera(0,WIDTH,HEIGHT,0,0.1,250);
+  camera.position.set(WIDTH/2,HEIGHT/2,100);
+  camera.lookAt(WIDTH/2,HEIGHT/2,0);
+  scene.add(new THREE.HemisphereLight(0xeaf7ff,0x17273b,1.45));
+  const keyLight=new THREE.DirectionalLight(0xffffff,2.0);
+  keyLight.position.set(-260,640,85);
+  scene.add(keyLight);
+  const fillLight=new THREE.DirectionalLight(0x83c9ef,0.8);
+  fillLight.position.set(1120,360,35);
+  scene.add(fillLight);
+
+  const loader=new GLTFLoader();
+  const base=import.meta.env.BASE_URL;
+  const rigs:Promise<LoadedRig>[] = MODEL_FILES.map(file=>
+    loader.loadAsync(base+'models/'+file).then(gltf=>({scene:gltf.scene,animations:gltf.animations}))
+  );
+  void Promise.allSettled(rigs).then(results=>{
+    const loaded=results.filter(result=>result.status==='fulfilled').length;
+    if(gameState){
+      gameState.dataset.modelRolesLoaded=String(loaded);
+      gameState.dataset.modelsReady=String(loaded===MODEL_FILES.length);
+    }
+    setStatus(loaded===MODEL_FILES.length
+      ?'Original R34 character models loaded.'
+      :'Original model loading incomplete; temporary visual fallback remains active.');
+  });
+
+  const actors=new Set<ActorState>();
+  let generation=0;
+  let frame=0;
+  let disposed=false;
+  const clock=new THREE.Clock();
+
+  function startIdle(state:ActorState){
+    if(!state.mixer||state.disposed||reducedMotion())return;
+    const clip=state.clips.find(item=>item.name==='Sentinel')||state.clips[0];
+    if(!clip)return;
+    state.mixer.stopAllAction();
+    const action=state.mixer.clipAction(clip);
+    action.reset();
+    action.setLoop(THREE.LoopRepeat,Infinity);
+    action.fadeIn(0.14).play();
+    state.currentAction=action;
+  }
+  function disposeActor(state:ActorState){
+    if(state.disposed)return;
+    state.disposed=true;
+    state.mixer?.stopAllAction();
+    state.root.removeFromParent();
+    for(const item of state.materials)item.material.dispose();
+    state.materials.length=0;
+    actors.delete(state);
+  }
+  function setActorAlpha(state:ActorState,alpha:number){
+    const next=THREE.MathUtils.clamp(Number.isFinite(alpha)?alpha:1,0,1);
+    if(Math.abs(next-state.alpha)<0.005)return;
+    state.alpha=next;
+    for(const item of state.materials){
+      item.material.opacity=item.opacity*next;
+      item.material.transparent=item.transparent||next<0.999;
+      item.material.depthWrite=next<0.999?false:item.depthWrite;
+      item.material.needsUpdate=true;
+    }
+    state.root.visible=next>0.01;
+  }
+
+  function addFighter(role:number,enemy:boolean,x:number,y:number):ModelAvatar{
+    const roleIndex=Math.max(0,Math.min(2,Math.trunc(role)));
+    const team:Team=enemy?'violet':'cyan';
+    const state:ActorState={
+      root:new THREE.Group(),role:roleIndex,team,mixer:null,clips:[],
+      currentAction:null,materials:[],alpha:1,disposed:false,generation
+    };
+    scene.add(state.root);
+    state.root.position.set(x,HEIGHT-(y+FOOT_OFFSET),0);
+    state.root.rotation.y=enemy?-0.42:0.42;
+    actors.add(state);
+
+    const ready=rigs[roleIndex].then(rig=>{
+      if(state.disposed||state.generation!==generation){
+        throw new Error('Original model actor was disposed before loading completed.');
+      }
+      const model=cloneSkeleton(rig.scene);
+      const bounds=new THREE.Box3().setFromObject(model);
+      const size=bounds.getSize(new THREE.Vector3());
+      const center=bounds.getCenter(new THREE.Vector3());
+      const scale=TARGET_HEIGHT/Math.max(size.y,0.001);
+      model.scale.setScalar(scale);
+      model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+
+      const factionColor=team==='cyan'?0x124a58:0x4d1c39;
+      model.traverse(object=>{
+        const mesh=object as THREE.Mesh;
+        if(!mesh.isMesh)return;
+        const originals=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+        const copies=originals.map(original=>{
+          const material=original.clone();
+          if(material instanceof THREE.MeshStandardMaterial){
+            material.emissive.setHex(factionColor);
+            material.emissiveIntensity=0.13;
+          }
+          state.materials.push({
+            material,opacity:material.opacity,
+            transparent:material.transparent,depthWrite:material.depthWrite
+          });
+          return material;
+        });
+        mesh.material=Array.isArray(mesh.material)?copies:copies[0];
+        mesh.frustumCulled=false;
+        mesh.castShadow=false;
+        mesh.receiveShadow=false;
+      });
+
+      state.root.add(model);
+      const mixer=new THREE.AnimationMixer(model);
+      state.mixer=mixer;
+      state.clips=rig.animations;
+      mixer.addEventListener('finished',event=>{
+        if(event.action===state.currentAction)startIdle(state);
+      });
+      startIdle(state);
+      if(gameState){
+        gameState.dataset.modelActors=String(Number(gameState.dataset.modelActors||'0')+1);
+      }
+    }).catch(error=>{
+      if(!state.disposed){
+        const message=error instanceof Error?error.message:String(error);
+        if(gameState)gameState.dataset.modelLoadError=message;
+        setStatus('Original model load failed; temporary visual fallback remains active.');
+      }
+      throw error;
+    });
+
+    return {
+      ready,
+      sync(px,py,angle,scaleX,scaleY,alpha){
+        if(state.disposed)return;
+        state.root.position.set(px,HEIGHT-(py+FOOT_OFFSET),0);
+        state.root.rotation.y=state.team==='violet'?-0.42:0.42;
+        state.root.rotation.z=THREE.MathUtils.degToRad(-angle);
+        state.root.scale.set(scaleX,scaleY,1);
+        setActorAlpha(state,alpha);
+      },
+      play(name,timeScale=1){
+        if(state.disposed||!state.mixer||reducedMotion())return false;
+        const clip=state.clips.find(item=>item.name===name);
+        if(!clip)return false;
+        state.mixer.stopAllAction();
+        const action=state.mixer.clipAction(clip);
+        action.reset();
+        action.setLoop(THREE.LoopOnce,1);
+        action.clampWhenFinished=true;
+        action.timeScale=THREE.MathUtils.clamp(timeScale,0.5,1.6);
+        action.fadeIn(0.08).play();
+        state.currentAction=action;
+        if(gameState)gameState.dataset.lastModelAnimation=name;
+        return true;
+      },
+      dispose(){disposeActor(state);}
+    };
+  }
+
+  function clear(){
+    generation++;
+    for(const state of [...actors])disposeActor(state);
+    if(gameState)gameState.dataset.modelActors='0';
+  }
+  function syncCanvas(){
+    const gameCanvas=Array.from(app.querySelectorAll('canvas')).find(item=>item!==canvas);
+    if(!gameCanvas)return;
+    const appRect=app.getBoundingClientRect();
+    const gameRect=gameCanvas.getBoundingClientRect();
+    canvas.style.left=(gameRect.left-appRect.left)+'px';
+    canvas.style.top=(gameRect.top-appRect.top)+'px';
+    canvas.style.width=gameRect.width+'px';
+    canvas.style.height=gameRect.height+'px';
+  }
+
+  const mutationObserver=new MutationObserver(syncCanvas);
+  mutationObserver.observe(app,{childList:true,subtree:true});
+  const resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(syncCanvas):null;
+  resizeObserver?.observe(app);
+  window.addEventListener('resize',syncCanvas);
+  syncCanvas();
+
+  function renderFrame(){
+    if(disposed)return;
+    frame=window.requestAnimationFrame(renderFrame);
+    const delta=Math.min(clock.getDelta(),0.05);
+    if(document.visibilityState!=='hidden'){
+      if(!reducedMotion())for(const actor of actors)actor.mixer?.update(delta);
+      renderer.render(scene,camera);
+    }
+  }
+  frame=window.requestAnimationFrame(renderFrame);
+
+  function dispose(){
+    if(disposed)return;
+    disposed=true;
+    window.cancelAnimationFrame(frame);
+    window.removeEventListener('resize',syncCanvas);
+    mutationObserver.disconnect();
+    resizeObserver?.disconnect();
+    clear();
+    renderer.dispose();
+    canvas.remove();
+  }
+  window.addEventListener('pagehide',dispose,{once:true});
+  return {addFighter,clear,dispose};
+}

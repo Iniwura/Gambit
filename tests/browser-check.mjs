@@ -14,9 +14,20 @@ async function runCase(label,viewport){
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   const response=await page.goto(ROOT,{waitUntil:'networkidle',timeout:35000});
   assert.equal(response.status(),200,'game page should load');
-  const canvas=page.locator('canvas');
+  const canvas=page.locator('#app canvas:not(#gambit-model-layer)');
   await canvas.waitFor({state:'visible'});
   await page.locator('#game-state[data-phase="intro"]').waitFor({state:"attached",timeout:15000});
+  await page.locator('#game-state[data-models-ready="true"][data-model-actors="6"]').waitFor({state:'attached',timeout:45000});
+  const modelCanvas=page.locator('#gambit-model-layer');
+  assert.equal(await modelCanvas.count(),1,'original 3D character layer must be mounted');
+  assert.equal(await modelCanvas.evaluate(node=>getComputedStyle(node).pointerEvents),'none',
+    'transparent model layer must never intercept Phaser or DOM controls');
+  const modelBounds=await modelCanvas.boundingBox();
+  const phaserBounds=await canvas.boundingBox();
+  assert.ok(modelBounds&&phaserBounds,'both render layers must have measurable bounds');
+  assert.ok(Math.abs(modelBounds.x-phaserBounds.x)<1&&Math.abs(modelBounds.y-phaserBounds.y)<1&&
+    Math.abs(modelBounds.width-phaserBounds.width)<1&&Math.abs(modelBounds.height-phaserBounds.height)<1,
+    '3D operator layer must align exactly with the Phaser world canvas');
   assert.equal(await page.locator('#status').textContent(),'LOCAL PRACTICE · NOT ENCRYPTED');
   const launcherBar=page.locator('#gambit-desktop-launcher-bar');
   if(viewport.width>700){

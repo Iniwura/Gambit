@@ -11,6 +11,7 @@ import {mountDesktopLauncherBar} from './architecture/launcher-bar';
 import {buildPracticeDebrief} from './tactical-report.mjs';
 import {renderReactorDeck} from './visual/arena';
 import {makeFighter} from './visual/characters';
+import {createThreeCharacterLayer,type ModelAvatar} from './visual/three-character-layer';
 import {combatChoreography} from './visual/combat-choreography.mjs';
 import type {SquadResult,FighterPlan} from './chain/squad-sepolia';
 
@@ -36,9 +37,10 @@ type VerifiedDuel={challengeId:bigint,outcome:0|1|2,explorerUrl:string,authentic
 let lastSelectedPlan:Plan={...startingSquadPlans()[0]};
 let practiceSessionCount=0;
 let selectedPracticeStyle:PracticeStyle='reactive';
-type Actor={shell:Phaser.GameObjects.Container,origin:{x:number,y:number}};
+type Actor={shell:Phaser.GameObjects.Container,origin:{x:number,y:number},avatar:ModelAvatar};
 const names=['STRIKE','GUARD','FLANK'];
 const mobileDeck=createMobileDeck();
+const modelLayer=createThreeCharacterLayer();
 // Observations ONLY: the trainer never commands combat, wallet or scoring.
 function emitLocalPractice(detail:Record<string,unknown>){
   window.dispatchEvent(new CustomEvent('gambit:practice-event',{detail}));
@@ -85,6 +87,7 @@ class GambitArena extends Phaser.Scene {
     this.finished=false;
     this.active=false;
     this.watchingVerifiedDuel=false;
+    modelLayer.clear();
     const mode=document.getElementById('status');
     if(mode)mode.textContent='LOCAL PRACTICE · NOT ENCRYPTED';
     this.actors=[];
@@ -133,6 +136,7 @@ class GambitArena extends Phaser.Scene {
       if(this.keyboardListener)window.removeEventListener('keydown',this.keyboardListener);
       this.game.events.off('gambit:verified-duel',this.showVerifiedDuel,this);
       this.game.events.off('gambit:verified-squad',this.showVerifiedSquad,this);
+      modelLayer.clear();
     });
     this.game.events.on('gambit:verified-duel',this.showVerifiedDuel,this);
     this.game.events.on('gambit:verified-squad',this.showVerifiedSquad,this);
@@ -151,6 +155,13 @@ class GambitArena extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>
       window.removeEventListener('gambit:mobile-control',touchCommand));
     this.syncMobileDeck();
+  }
+
+  update(){
+    for(const actor of this.actors){
+      actor.avatar.sync(actor.shell.x,actor.shell.y,actor.shell.angle,
+        actor.shell.scaleX,actor.shell.scaleY,actor.shell.alpha);
+    }
   }
 
   /**
@@ -213,10 +224,13 @@ class GambitArena extends Phaser.Scene {
     for(let i=0;i<6;i++){
       const pos=SPAWN_POSITIONS[i];
       const unit=makeFighter(this,i,pos.x,pos.y);
+      const avatar=modelLayer.addFighter(i%3,i>=3,pos.x,pos.y);
+      const fallback=unit.getByName('placeholder') as Phaser.GameObjects.Container|null;
+      void avatar.ready.then(()=>{if(fallback?.active)fallback.setVisible(false);}).catch(()=>{});
       if(i<3)unit.on('pointerdown',()=>{
         if(this.active&&!this.busy&&!this.finished)this.selectRole(i);
       });
-      this.actors.push({shell:unit,origin:{...pos}});
+      this.actors.push({shell:unit,origin:{...pos},avatar});
       // Characters do not idle-tween x/y: their combat approach uses those
       // coordinates and must never fight another overlapping tween.
     }
@@ -398,6 +412,9 @@ class GambitArena extends Phaser.Scene {
     const effectDepth=1850;
 
     if(outcome===0){
+      const blockClips=['DodgeRoll','ShieldGuard','SwordBlock'];
+      this.actors[challengerIndex].avatar.play(blockClips[challengerIndex%3]);
+      this.actors[defenderIndex+3].avatar.play(blockClips[defenderIndex%3]);
       // A draw has no winner: both units move inward by the same amount.
       const challenger=this.actors[challengerIndex].shell;
       const defender=this.actors[defenderIndex+3].shell;
@@ -454,6 +471,10 @@ class GambitArena extends Phaser.Scene {
 
     const actor=this.actors[actorIndex].shell;
     const loserIndex=outcome===1?defenderIndex+3:challengerIndex;
+    const attackClips=['PunchCombo','RifleBurst','SwordSlash'];
+    const impactClips=['HitChest','Backflip','HitChest'];
+    this.actors[actorIndex].avatar.play(attackClips[role],1.08);
+    this.actors[loserIndex].avatar.play(impactClips[loserIndex%3],1.0);
     const loser=this.actors[loserIndex].shell;
     const attackDirection=actor.x<720?1:-1;
     const recoilDirection=loser.x<720?-1:1;

@@ -15,7 +15,7 @@ try {
   const deck=page.locator('#gambit-mobile-deck');
   assert.equal(await deck.isVisible(),true,'real mobile command deck required');
   const appBounds=await page.locator('#app').boundingBox();
-  const canvasBounds=await page.locator('canvas').boundingBox();
+  const canvasBounds=await page.locator('#app canvas:not(#gambit-model-layer)').boundingBox();
   assert.ok(canvasBounds.height>=appBounds.height-2,
     'immersive mobile arena must fill the taller stage');
   assert.ok(canvasBounds.width>=appBounds.width-2,

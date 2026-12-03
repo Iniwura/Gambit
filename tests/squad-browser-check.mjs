@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const root='http://127.0.0.1:4173';
 async function selectCanvas(page,x,y){
-  const bounds=await page.locator('canvas').boundingBox();
+  const bounds=await page.locator('#app canvas:not(#gambit-model-layer)').boundingBox();
   assert.ok(bounds,'Phaser canvas is required');
   await page.mouse.click(bounds.x+bounds.width*x/1440,bounds.y+bounds.height*y/810);
 }

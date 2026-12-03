@@ -30,7 +30,7 @@ async function scenario(viewport,label){
     if(viewport.width<700){
       await page.locator('#gambit-mobile-enter').click();
     }else{
-      const canvas=await page.locator('canvas').boundingBox();
+      const canvas=await page.locator('#app canvas:not(#gambit-model-layer)').boundingBox();
       assert.ok(canvas);
       await page.mouse.click(canvas.x+canvas.width/2,
         canvas.y+canvas.height*(518/810));
