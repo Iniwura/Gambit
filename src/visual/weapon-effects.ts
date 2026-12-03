@@ -14,6 +14,7 @@ export interface WeaponEffectRig {
   role: WeaponEffectRole;
   team: WeaponEffectTeam;
   ready: boolean;
+  failureReason: string | null;
   model: THREE.Object3D;
   scene: THREE.Scene;
   cueKind: WeaponCueKind | null;
@@ -142,7 +143,7 @@ export function createWeaponEffectRig(
   team: WeaponEffectTeam
 ): WeaponEffectRig {
   const rig: WeaponEffectRig = {
-    role, team, ready: false, model, scene,
+    role, team, ready: false, failureReason: null, model, scene,
     cueKind: null, cueStartedAt: 0, cueEndsAt: 0,
     scoutPulses: [],
     guardianMuzzle: null, guardianFlash: null, guardianFlashMaterial: null,
@@ -154,9 +155,10 @@ export function createWeaponEffectRig(
   const tint = TEAM_TINT[team];
 
   if (role === 0) {
+    const missingHands: string[] = [];
     for (const name of ['hand.L', 'hand.R']) {
       const hand = model.getObjectByName(name);
-      if (!hand) continue;
+      if (!hand) { missingHands.push(name); continue; }
       const material = new THREE.MeshBasicMaterial({
         color: tint, transparent: true, opacity: 0,
         depthTest: false, depthWrite: false,
@@ -173,9 +175,13 @@ export function createWeaponEffectRig(
       rig.scoutPulses.push(pulse);
     }
     rig.ready = rig.scoutPulses.length === 2;
+    rig.failureReason = missingHands.length ? 'missing-hand-bones:' + missingHands.join(',') : null;
   } else if (role === 1) {
     const rifle = model.getObjectByName('rifle.R');
     const muzzle = model.getObjectByName('Muzzle_Rifle');
+    if (!rifle) rig.failureReason = 'missing-rifle.R';
+    else if (!muzzle) rig.failureReason = 'missing-Muzzle_Rifle';
+    else if (muzzle.parent !== rifle) rig.failureReason = 'muzzle-parent-mismatch';
     if (rifle && muzzle && muzzle.parent === rifle) {
       const flash = new THREE.Group();
       flash.position.z = 0.035;
@@ -211,6 +217,7 @@ export function createWeaponEffectRig(
       rig.guardianTracerMaterial = tracerMaterial;
       rig.guardianTarget = new THREE.Vector3();
       rig.ready = true;
+      rig.failureReason = null;
     }
   } else {
     const bladeMeshes: THREE.SkinnedMesh[] = [];
@@ -222,6 +229,7 @@ export function createWeaponEffectRig(
       }
     });
     const bladeMesh = bladeMeshes[0] ?? null;
+    if (!bladeMesh) rig.failureReason = 'missing-sword-skinned-mesh';
     if (bladeMesh) {
       const tipIndices = findBladeTipVertices(model, bladeMesh);
       if (tipIndices.length >= 3) {
@@ -233,6 +241,9 @@ export function createWeaponEffectRig(
         rig.bladeTrailGeometry = trail.geometry;
         rig.bladeTrailMaterial = trail.material;
         rig.ready = true;
+        rig.failureReason = null;
+      } else {
+        rig.failureReason = 'sword-tip-vertices:' + tipIndices.length;
       }
     }
   }
