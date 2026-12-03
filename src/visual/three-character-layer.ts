@@ -227,7 +227,10 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
         const candidate=object as THREE.SkinnedMesh;
         if(candidate.isSkinnedMesh){
           skinnedMeshCount++;
-          relevantSceneNodes.push('SKINNED:'+object.name+':bones='+(candidate.skeleton?.bones.length??0));
+          const anchors=candidate.skeleton?.bones.map(bone=>bone.name)
+            .filter(name=>/(hand|rifle|sword|muzzle)/i.test(name)).join(',')||'none';
+          relevantSceneNodes.push('SKINNED:'+object.name+':bones='+
+            (candidate.skeleton?.bones.length??0)+':anchors='+anchors);
         }
       });
       if(gameState){
