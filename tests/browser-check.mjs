@@ -27,8 +27,8 @@ async function runCase(label,viewport){
       return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};
     }));
     for(const r of bounds){
-      assert.ok(r.left>=0&&r.right<=innerWidth,'launcher must remain inside viewport');
-      assert.ok(r.top>=0&&r.bottom<=innerHeight,'launcher must remain inside viewport height');
+      assert.ok(r.left>=0&&r.right<=viewport.width,'launcher must remain inside viewport');
+      assert.ok(r.top>=0&&r.bottom<=viewport.height,'launcher must remain inside viewport height');
     }
     for(let i=0;i<bounds.length;i++)for(let j=i+1;j<bounds.length;j++){
       const a=bounds[i],b=bounds[j];
