@@ -158,6 +158,8 @@ class GambitArena extends Phaser.Scene {
   }
 
   update(){
+    const view=this.cameras.main.worldView;
+    modelLayer.setCameraView(view.x,view.y,view.width,view.height);
     for(const actor of this.actors){
       actor.avatar.sync(actor.shell.x,actor.shell.y,actor.shell.angle,
         actor.shell.scaleX,actor.shell.scaleY,actor.shell.alpha);

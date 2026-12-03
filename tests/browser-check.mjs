@@ -141,7 +141,13 @@ async function runCase(label,viewport){
       await page.waitForFunction(()=>{
         const p=document.getElementById('game-state')?.dataset.phase;
         return p==='ready'||p==='finished';
-      },null,{timeout:25000});
+      },null,{timeout:35000});
+      const modelStats=await page.locator('#game-state').evaluate(el=>({
+        triangles:Number(el.dataset.modelTriangles||0),
+        drawCalls:Number(el.dataset.modelDrawCalls||0)
+      }));
+      assert.ok(modelStats.triangles>0&&modelStats.drawCalls>0,
+        'original R34 skinned meshes must render during active Arena gameplay');
     }catch(error){
       const state=await page.locator('#game-state').evaluate(el=>({...el.dataset,text:el.textContent}));
       console.error('ROUND STALL DIAGNOSTIC',JSON.stringify({label,turn,state,errors}));

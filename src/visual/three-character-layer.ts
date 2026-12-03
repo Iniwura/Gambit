@@ -25,6 +25,7 @@ export interface ModelAvatar {
 }
 export interface ThreeCharacterLayer {
   addFighter(role:number,enemy:boolean,x:number,y:number):ModelAvatar;
+  setCameraView(x:number,y:number,width:number,height:number):void;
   clear():void;
   dispose():void;
 }
@@ -59,7 +60,7 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
   let renderer:THREE.WebGLRenderer;
   try{
     renderer=new THREE.WebGLRenderer({
-      canvas,alpha:true,antialias:true,powerPreference:'low-power',
+      canvas,alpha:true,antialias:(window.devicePixelRatio||1)>1.25,powerPreference:'low-power',
       premultipliedAlpha:false
     });
   }catch(error){
@@ -73,10 +74,10 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
     const failed=(failure:Error):ModelAvatar=>({
       ready:Promise.reject(failure),sync(){},play(){return false;},dispose(){}
     });
-    return {addFighter(){return failed(new Error(reason));},clear(){},dispose(){canvas.remove();}};
+    return {addFighter(){return failed(new Error(reason));},setCameraView(){},clear(){},dispose(){canvas.remove();}};
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
   renderer.setSize(WIDTH,HEIGHT,false);
   renderer.setClearColor(0x000000,0);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -115,8 +116,8 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
   const actors=new Set<ActorState>();
   let generation=0;
   let frame=0;
+  let lastRender=0;
   let disposed=false;
-  const clock=new THREE.Clock();
 
   function startIdle(state:ActorState){
     if(!state.mixer||state.disposed||reducedMotion())return;
@@ -252,6 +253,21 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
     for(const state of [...actors])disposeActor(state);
     if(gameState)gameState.dataset.modelActors='0';
   }
+  function setCameraView(worldX:number,worldY:number,worldWidth:number,worldHeight:number){
+    if(![worldX,worldY,worldWidth,worldHeight].every(Number.isFinite)||worldWidth<=0||worldHeight<=0)return;
+    if(Math.abs(camera.left-worldX)<0.01&&Math.abs(camera.right-(worldX+worldWidth))<0.01&&
+       Math.abs(camera.top-(HEIGHT-worldY))<0.01&&Math.abs(camera.bottom-(HEIGHT-(worldY+worldHeight)))<0.01)return;
+    camera.left=worldX;
+    camera.right=worldX+worldWidth;
+    camera.top=HEIGHT-worldY;
+    camera.bottom=HEIGHT-(worldY+worldHeight);
+    const centerX=worldX+worldWidth/2;
+    const centerY=HEIGHT-(worldY+worldHeight/2);
+    camera.position.set(centerX,centerY,100);
+    camera.lookAt(centerX,centerY,0);
+    camera.updateProjectionMatrix();
+  }
+
   function syncCanvas(){
     const gameCanvas=Array.from(appRoot.querySelectorAll('canvas')).find(item=>item!==canvas);
     if(!gameCanvas)return;
@@ -270,13 +286,23 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
   window.addEventListener('resize',syncCanvas);
   syncCanvas();
 
-  function renderFrame(){
+  function renderFrame(timestamp:number){
     if(disposed)return;
     frame=window.requestAnimationFrame(renderFrame);
-    const delta=Math.min(clock.getDelta(),0.05);
-    if(document.visibilityState!=='hidden'){
-      if(!reducedMotion())for(const actor of actors)actor.mixer?.update(delta);
-      renderer.render(scene,camera);
+    const phase=gameState?.dataset.phase;
+    const overlayOpen=Boolean(document.body.dataset.gambitFeatureOverlay)||
+      document.getElementById('gambit-chain-dialog')?.hidden===false||
+      document.getElementById('gambit-squad-dialog')?.hidden===false;
+    const visible=(phase==='ready'||phase==='resolving')&&!overlayOpen&&document.visibilityState!=='hidden';
+    canvas.style.visibility=visible?'visible':'hidden';
+    if(!visible||timestamp-lastRender<1000/30)return;
+    const delta=lastRender?Math.min((timestamp-lastRender)/1000,0.05):1/30;
+    lastRender=timestamp;
+    if(!reducedMotion())for(const actor of actors)actor.mixer?.update(delta);
+    renderer.render(scene,camera);
+    if(gameState){
+      gameState.dataset.modelTriangles=String(renderer.info.render.triangles);
+      gameState.dataset.modelDrawCalls=String(renderer.info.render.calls);
     }
   }
   frame=window.requestAnimationFrame(renderFrame);
@@ -293,5 +319,5 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
     canvas.remove();
   }
   window.addEventListener('pagehide',dispose,{once:true});
-  return {addFighter,clear,dispose};
+  return {addFighter,setCameraView,clear,dispose};
 }
