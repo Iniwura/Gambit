@@ -50,13 +50,17 @@ async function runCase(label,viewport){
     assert.equal(await launcherBar.isVisible(),false,'desktop toolbar is hidden on mobile');
     const appBounds=await page.locator('#app').boundingBox();
     const mobileCanvasBounds=await canvas.boundingBox();
-    assert.ok(mobileCanvasBounds.height>=appBounds.height-2,
-      'mobile arena must fill the taller stage instead of shrinking to a 16:9 thumbnail');
-    assert.ok(mobileCanvasBounds.width>=appBounds.width-2,
-      'mobile arena must use an immersive crop while retaining both squad flanks');
-    assert.ok(mobileCanvasBounds.x<=appBounds.x+1&&
-      mobileCanvasBounds.x+mobileCanvasBounds.width>=appBounds.x+appBounds.width-1,
-      'mobile arena must cover the full stage width');
+    assert.ok(Math.abs(mobileCanvasBounds.width-appBounds.width)<2,
+      'mobile arena must use the full available stage width');
+    assert.ok(Math.abs(mobileCanvasBounds.height-appBounds.height)<2,
+      'mobile stage must preserve the complete 16:9 arena without cropping either squad');
+    assert.ok(mobileCanvasBounds.x>=appBounds.x-1&&
+      mobileCanvasBounds.x+mobileCanvasBounds.width<=appBounds.x+appBounds.width+1&&
+      mobileCanvasBounds.y>=appBounds.y-1&&
+      mobileCanvasBounds.y+mobileCanvasBounds.height<=appBounds.y+appBounds.height+1,
+      'mobile Phaser canvas must be fully contained inside its stage');
+    assert.ok(Math.abs(mobileCanvasBounds.width/mobileCanvasBounds.height-1440/810)<0.02,
+      'mobile arena aspect ratio must remain 16:9');
     assert.equal(await page.locator('#gambit-chain-launch').isVisible(),false,
       'legacy desktop Sepolia launcher must not float over the mobile arena');
     const chain=page.locator('#gambit-chain-mobile-launch');

@@ -48,12 +48,19 @@ async function run(viewport){
   await selectCanvas(page,1261,754);
   await page.locator('#game-state[data-phase="resolving"]').waitFor({timeout:7000});
   assert.equal(await state.getAttribute('data-last-lane-count'),'3','all three fighters resolved');
-  await page.waitForFunction(()=>document.getElementById('game-state')?.dataset.roleEffectStarts==='3',
-    null,{timeout:6000});
-  await page.waitForFunction(()=>document.getElementById('game-state')?.dataset.lastRoleEffects==='3',
-    null,{timeout:6000});
-  assert.equal(await state.getAttribute('data-last-lane-order'),'123',
-    'all three public practice lane outcomes must animate in order');
+  // Phaser delayed calls can be throttled on shared CI runners. Wait for the
+  // persistent ordered lane trace rather than a short wall-clock deadline.
+  await page.waitForFunction(()=>{
+    const d=document.getElementById('game-state')?.dataset;
+    return d?.lastLaneOrder==='123'&&d?.lastRoleEffects==='3';
+  },null,{timeout:15000});
+  const effects=await state.evaluate(el=>({
+    starts:Number(el.dataset.roleEffectStarts||0),
+    lanes:el.dataset.lastLaneOrder,
+    completed:el.dataset.lastRoleEffects
+  }));
+  assert.equal(effects.starts,3,
+    'each of the three lane callbacks must invoke its role-specific effect: '+JSON.stringify(effects));
   await page.waitForFunction(()=>{
     const phase=document.getElementById('game-state')?.dataset.phase;
     return phase==='ready'||phase==='finished';
