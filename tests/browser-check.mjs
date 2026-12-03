@@ -25,11 +25,18 @@ async function runCase(label,viewport){
     total:Number(el.dataset.weaponAnchorActors||0),
     scout:Number(el.dataset.weaponScoutActors||0),
     guardian:Number(el.dataset.weaponGuardianActors||0),
-    striker:Number(el.dataset.weaponStrikerActors||0)
+    striker:Number(el.dataset.weaponStrikerActors||0),
+    rigActors:Number(el.dataset.weaponAnchorRigActors||0),
+    publishCount:Number(el.dataset.weaponAnchorPublishCount||0),
+    failures:el.dataset.weaponAnchorFailures||''
   }));
   console.log('GAMBIT_WEAPON_ANCHORS',JSON.stringify(weaponAnchors));
-  assert.deepEqual(weaponAnchors,{total:6,scout:2,guardian:2,striker:2},
-    'both factions must have all three original weapon anchor rigs');
+  assert.deepEqual({total:weaponAnchors.total,scout:weaponAnchors.scout,guardian:weaponAnchors.guardian,striker:weaponAnchors.striker},
+    {total:6,scout:2,guardian:2,striker:2},
+    'both factions must have all three original weapon anchor rigs: '+JSON.stringify(weaponAnchors));
+  assert.equal(weaponAnchors.rigActors,6,'all six actor clones must construct a weapon rig: '+JSON.stringify(weaponAnchors));
+  assert.ok(weaponAnchors.publishCount>=6,'anchor readiness must be published for all actors: '+JSON.stringify(weaponAnchors));
+  assert.equal(weaponAnchors.failures,'','all original weapon anchors must resolve: '+JSON.stringify(weaponAnchors));
   const modelCanvas=page.locator('#gambit-model-layer');
   assert.equal(await modelCanvas.count(),1,'original 3D character layer must be mounted');
   assert.equal(await modelCanvas.evaluate(node=>getComputedStyle(node).pointerEvents),'none',
