@@ -63,6 +63,7 @@ export function mountArenaHotseatLab():void{
   launch.setAttribute('aria-expanded','false');
   const mobileLaunch=launch.cloneNode(false) as HTMLButtonElement;
   mobileLaunch.id='gambit-arena-hotseat-mobile-open';
+  mobileLaunch.textContent='ARENA · LOCAL HOTSEAT';
   const overlay=document.createElement('div');
   overlay.id='gambit-arena-hotseat-overlay';
   overlay.hidden=true;

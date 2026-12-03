@@ -1,3 +1,7 @@
+## Navigation and launcher layout fix — 3 December 2026
+
+Chromium screenshot review found a desktop launcher cluster and an unlabeled mobile Arena Hotseat control. Added a single accessible desktop toolbar that consolidates Training, Commander, BLACKSITE, Hotseat and configured Sepolia launchers without changing their handlers. Mobile hides the desktop toolbar and legacy floating Sepolia control; the Hotseat mobile clone now has its proper label. Browser checks assert desktop launcher bounds/non-overlap and mobile visibility/non-empty labels.
+
 ## Reactor environment presentation — 3 December 2026
 
 The isolated Arena environment now has four containment/service pylons tied into the central reactor housing, illuminated service cores, six lane-status lamps and paired amber energy pulses on both vertical conduits. Ambient reactor, pylon, lane and conduit motion is disabled when `prefers-reduced-motion` is active. Added pure layout/profile tests and a dedicated desktop reactor-detail screenshot.

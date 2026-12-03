@@ -7,6 +7,7 @@ import {mountBlacksiteGreybox} from './blacksite/greybox';
 import {mountCommanderPublicViewer} from './profile/greybox';
 import {mountTrainingCoach} from './training/coach-ui';
 import {mountArenaHotseatLab} from './arena/hotseat-ui';
+import {mountDesktopLauncherBar} from './architecture/launcher-bar';
 import {buildPracticeDebrief} from './tactical-report.mjs';
 import {renderReactorDeck} from './visual/arena';
 import {makeFighter} from './visual/characters';
@@ -864,6 +865,8 @@ mountTrainingCoach();
 // Real two-person SAME DEVICE local simulator; entirely separate from signed v2.
 // No browser navigation to incomplete encrypted competitive Arena is enabled.
 mountArenaHotseatLab();
+// Consolidate optional desktop mode launchers into one responsive toolbar.
+mountDesktopLauncherBar();
 
 const game=new Phaser.Game({
   type:Phaser.AUTO,parent:'app',width:W,height:H,backgroundColor:'#060b16',
@@ -891,6 +894,7 @@ if(!squadConfigured&&typeof configuredAddress==='string'&&/^0x[a-fA-F0-9]{40}$/.
       trigger:lastSelectedPlan.trigger as 0|1|2,
       response:lastSelectedPlan.response as 0|1|2
     }),receipt=>game.events.emit('gambit:verified-duel',receipt));
+    mountDesktopLauncherBar();
   }).catch(error=>{
     const e=document.getElementById('error');
     if(e){e.textContent='Unable to initialize Sepolia wallet controls: '+String(error);e.style.display='block';}
@@ -905,6 +909,7 @@ if(squadConfigured){
     mountSquadSepoliaPanel(squadAddress,squadHash,
       ()=>((game.scene.getScene('GambitArena') as GambitArena).squadSnapshot()),
       receipt=>game.events.emit('gambit:verified-squad',receipt));
+    mountDesktopLauncherBar();
   }).catch(error=>{
     const alert=document.getElementById('error');
     if(alert){alert.style.display='block';alert.textContent='Encrypted squad panel unavailable: '+String(error);}

@@ -18,6 +18,35 @@ async function runCase(label,viewport){
   await canvas.waitFor({state:'visible'});
   await page.locator('#game-state[data-phase="intro"]').waitFor({state:"attached",timeout:15000});
   assert.equal(await page.locator('#status').textContent(),'LOCAL PRACTICE · NOT ENCRYPTED');
+  const launcherBar=page.locator('#gambit-desktop-launcher-bar');
+  if(viewport.width>700){
+    await page.waitForFunction(()=>document.querySelectorAll('#gambit-desktop-launcher-bar>button').length>=5,null,{timeout:8000});
+    assert.equal(await launcherBar.isVisible(),true,'desktop feature launchers share one toolbar');
+    const bounds=await launcherBar.locator('button').evaluateAll(nodes=>nodes.map(node=>{
+      const r=node.getBoundingClientRect();
+      return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};
+    }));
+    for(const r of bounds){
+      assert.ok(r.left>=0&&r.right<=innerWidth,'launcher must remain inside viewport');
+      assert.ok(r.top>=0&&r.bottom<=innerHeight,'launcher must remain inside viewport height');
+    }
+    for(let i=0;i<bounds.length;i++)for(let j=i+1;j<bounds.length;j++){
+      const a=bounds[i],b=bounds[j];
+      assert.ok(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top,
+        'desktop launchers must not overlap');
+    }
+  }else{
+    assert.equal(await launcherBar.isVisible(),false,'desktop toolbar is hidden on mobile');
+    assert.equal(await page.locator('#gambit-chain-launch').isVisible(),false,
+      'legacy desktop Sepolia launcher must not float over the mobile arena');
+    const hotseat=page.locator('#gambit-arena-hotseat-mobile-open');
+    await hotseat.waitFor({state:'visible'});
+    assert.equal((await hotseat.textContent()).trim(),'ARENA · LOCAL HOTSEAT');
+    const emptyLaunchers=await page.locator('#gambit-mobile-deck button[id$="-mobile-open"]').evaluateAll(nodes=>
+      nodes.filter(node=>!node.textContent.trim()).length
+    );
+    assert.equal(emptyLaunchers,0,'every mobile mode launcher must have a visible label');
+  }
   await page.screenshot({path:'browser-evidence/'+label+'-intro.png'});
   // Exercise the real visible entry control on both viewport sizes.
   const startBounds=await canvas.boundingBox();

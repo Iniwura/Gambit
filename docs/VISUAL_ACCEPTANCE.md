@@ -41,3 +41,9 @@ Use a harsh independent 0-5 score. A public release requires **at least 4/5 in e
 ## Iteration update — 3 December 2026
 
 The current isolated visual branch adds role-specific suit details, bounded local-practice combat choreography, a symmetric draw response, reactor containment pylons, service-core lights, lane beacons and conduit energy pulses. Character idle and arena ambient motion honor the operating system's reduced-motion preference. These are still procedural visual treatments. They do **not** satisfy the original-art, directional sprite animation, sound, human screenshot review or external playtest gates. Status remains **NOT APPROVED**.
+
+
+
+## Navigation review — 3 December 2026
+
+The desktop launcher cluster is now consolidated into one responsive toolbar. The mobile interface hides desktop-only Sepolia controls and labels every mobile mode launcher. Browser assertions check desktop launcher overlap/viewport bounds and mobile label completeness. This is a targeted layout correction; it does not itself complete the full command-deck/home-screen design or release acceptance.
