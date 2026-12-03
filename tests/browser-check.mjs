@@ -59,7 +59,7 @@ async function runCase(label,viewport){
       mobileCanvasBounds.y>=appBounds.y-1&&
       mobileCanvasBounds.y+mobileCanvasBounds.height<=appBounds.y+appBounds.height+1,
       'mobile Phaser canvas must be fully contained inside its stage');
-    assert.ok(Math.abs(mobileCanvasBounds.width/mobileCanvasBounds.height-1080/700)<0.02,
+    assert.ok(Math.abs(mobileCanvasBounds.width/mobileCanvasBounds.height-900/700)<0.02,
       'portrait tactical viewport must remain 4:3 and keep both squads in frame');
     assert.equal(await page.locator('#gambit-chain-launch').isVisible(),false,
       'legacy desktop Sepolia launcher must not float over the mobile arena');
@@ -200,8 +200,12 @@ async function runCase(label,viewport){
   }
   await page.screenshot({path:'browser-evidence/'+label+'-finished.png'});
   const seedBefore=await page.locator('#game-state').getAttribute('data-practice-seed');
-  const r=await canvas.boundingBox();
-  await page.mouse.click(r.x+r.width/2,r.y+r.height*(498/810));
+  if(viewport.width<600){
+    await page.locator('#gambit-mobile-rematch').click();
+  }else{
+    const r=await canvas.boundingBox();
+    await page.mouse.click(r.x+r.width/2,r.y+r.height*(498/810));
+  }
   await page.locator('#game-state[data-phase="intro"][data-round="0"]').waitFor({state:"attached",timeout:5000});
   const seedAfter=await page.locator('#game-state').getAttribute('data-practice-seed');
   assert.notEqual(seedAfter,seedBefore,'rematch loads a different local bot scenario');

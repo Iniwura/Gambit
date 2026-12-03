@@ -23,14 +23,16 @@ import type {SquadResult,FighterPlan} from './chain/squad-sepolia';
  * Gameplay and visual presentation are intentionally decoupled.
  */
 const W=1440,H=810;
-// Portrait uses a dedicated 1080×700 tactical viewport: both squads and the
+// Portrait uses a dedicated 900×700 tactical viewport: both squads and the
 // reactor stay visible while outer decorative deck edges are cropped.
 const MOBILE_PORTRAIT=window.matchMedia('(max-width:700px) and (orientation:portrait)').matches;
-const GAME_WIDTH=MOBILE_PORTRAIT?1080:W;
+const GAME_WIDTH=MOBILE_PORTRAIT?900:W;
 const GAME_HEIGHT=MOBILE_PORTRAIT?700:H;
-const GAME_SCROLL_X=MOBILE_PORTRAIT?180:0;
+const GAME_SCROLL_X=MOBILE_PORTRAIT?270:0;
 const C={cyan:0x58e4f3,pink:0xfa69ae,gold:0xffcb62,white:'#eff8ff'};
-const SPAWN_POSITIONS=[{x:288,y:299},{x:244,y:407},{x:303,y:515},{x:1138,y:299},{x:1181,y:407},{x:1120,y:515}];
+const BASE_SPAWN_POSITIONS=[{x:288,y:299},{x:244,y:407},{x:303,y:515},{x:1138,y:299},{x:1181,y:407},{x:1120,y:515}];
+const SPAWN_POSITIONS=BASE_SPAWN_POSITIONS.map(pos=>MOBILE_PORTRAIT
+  ?{...pos,x:720+(pos.x-720)*0.85}:pos);
 function prefersReducedMotion(){
   return typeof window!=='undefined'&&typeof window.matchMedia==='function'&&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -256,7 +258,7 @@ class GambitArena extends Phaser.Scene {
   private drawHUD(){
     const h=this.add.rectangle(W/2,45,W,90,0x070c1a,.94).setDepth(1900);
     h.setStrokeStyle(2,0x475b80,.65);
-    const titleX=MOBILE_PORTRAIT?210:30;
+    const titleX=MOBILE_PORTRAIT?300:30;
     this.text(titleX,18,'GAMBIT',35,C.white,true).setDepth(2000);
     this.text(titleX+1,60,'3V3 SQUAD PRACTICE  ·  NOT ENCRYPTED',13,'#a2cce2',true).setDepth(2000);
     this.round=this.text(720,19,'ROUND 1 / 5',23,C.white,true).setOrigin(.5,0).setDepth(2000);
@@ -947,7 +949,7 @@ mountDesktopLauncherBar();
 
 const game=new Phaser.Game({
   type:Phaser.AUTO,parent:'app',width:GAME_WIDTH,height:GAME_HEIGHT,backgroundColor:'#060b16',
-  // Desktop keeps the full 16:9 board. Portrait gets a tighter 1080×700
+  // Desktop keeps the full 16:9 board. Portrait gets a 900×700
   // tactical crop: both squads, reactor and HUD remain visible; desktop controls are hidden.
   scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
   render:{antialias:true,pixelArt:false},scene:[GambitArena]

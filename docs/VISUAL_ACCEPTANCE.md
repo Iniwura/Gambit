@@ -80,3 +80,8 @@ The first 4:3 portrait composition showed both squads, but hiding the redundant 
 ## Local practice resolution timing — 3 December 2026
 
 A reproducible browser case with a draw outcome left local practice in RESOLVING after only lanes 1 and 2 had presented. The strategy result was already committed atomically; the failure was in the staged presentation scheduler. Lane staging and end-of-round presentation now use bounded wall-clock callbacks with scene-shutdown cancellation. If the Phaser scene clock is paused, the scheduler resumes it and its tweens before continuing. Presentation exceptions are isolated from committed match results and counted for acceptance tests. Browser tests require three callback starts/completions, all three lane traces, zero effect errors and a completed round. This fallback is local-practice presentation only; it does not affect or reveal encrypted onchain results.
+
+
+## Portrait viewport zoom refinement — 3 December 2026
+
+The 1080×700 portrait frame retained every fighter but still left the teams visually small. The portrait camera now uses a 900×700 logical view (world x=270..1170), while fighter spawn x-coordinates are compressed 15% toward the reactor so all six models retain safe edge margins. Team headings and the GAMBIT masthead move inward. The portrait stage follows the 900:700 ratio; the desktop 1440×810 composition is unchanged. Mobile rematch now uses its actual DOM rematch control rather than a desktop-canvas coordinate. Browser evidence must confirm the full team silhouettes and controls at 390px.

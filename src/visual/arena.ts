@@ -224,7 +224,7 @@ export function renderReactorDeck(scene:Phaser.Scene,portrait=false){
     const light=scene.add.rectangle(x,209,151,3,tint,.78).setDepth(6);
     return [title,light];
   };
-  team(portrait?260:232,'CYAN / COMMAND',DECK.cyan,'left');
-  team(portrait?1160:1207,'VIOLET / DEFENSE',DECK.violet,'right');
+  team(portrait?350:232,'CYAN / COMMAND',DECK.cyan,'left');
+  team(portrait?1090:1207,'VIOLET / DEFENSE',DECK.violet,'right');
   return {lanes:CY};
 }
