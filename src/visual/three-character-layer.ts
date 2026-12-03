@@ -87,8 +87,13 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
 
   const scene=new THREE.Scene();
   const camera=new THREE.OrthographicCamera(0,WIDTH,HEIGHT,0,0.1,250);
-  camera.position.set(WIDTH/2,HEIGHT/2,100);
-  camera.lookAt(WIDTH/2,HEIGHT/2,0);
+  // Absolute orthographic bounds are already expressed in world coordinates.
+  // Translating this camera to the centre would apply the offset twice.
+  camera.position.set(0,0,100);
+  camera.lookAt(0,0,0);
+  camera.updateMatrixWorld(true);
+  let worldView={x:0,y:0,width:WIDTH,height:HEIGHT};
+  const projected=new THREE.Vector3();
   scene.add(new THREE.HemisphereLight(0xeaf7ff,0x17273b,1.45));
   const keyLight=new THREE.DirectionalLight(0xffffff,2.0);
   keyLight.position.set(-260,640,85);
@@ -251,7 +256,14 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
   function clear(){
     generation++;
     for(const state of [...actors])disposeActor(state);
-    if(gameState)gameState.dataset.modelActors='0';
+    if(gameState){
+      gameState.dataset.modelActors='0';
+      delete gameState.dataset.modelProjectionError;
+      delete gameState.dataset.modelProjectedActors;
+      delete gameState.dataset.modelInFrameActors;
+      delete gameState.dataset.modelTriangles;
+      delete gameState.dataset.modelDrawCalls;
+    }
   }
   function setCameraView(worldX:number,worldY:number,worldWidth:number,worldHeight:number){
     if(![worldX,worldY,worldWidth,worldHeight].every(Number.isFinite)||worldWidth<=0||worldHeight<=0)return;
@@ -261,10 +273,7 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
     camera.right=worldX+worldWidth;
     camera.top=HEIGHT-worldY;
     camera.bottom=HEIGHT-(worldY+worldHeight);
-    const centerX=worldX+worldWidth/2;
-    const centerY=HEIGHT-(worldY+worldHeight/2);
-    camera.position.set(centerX,centerY,100);
-    camera.lookAt(centerX,centerY,0);
+    worldView={x:worldX,y:worldY,width:worldWidth,height:worldHeight};
     camera.updateProjectionMatrix();
   }
 
@@ -303,6 +312,23 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
     if(gameState){
       gameState.dataset.modelTriangles=String(renderer.info.render.triangles);
       gameState.dataset.modelDrawCalls=String(renderer.info.render.calls);
+      // Measure actual camera projection against independent Phaser-world
+      // coordinates; draw calls alone do not prove that models are on screen.
+      let maxError=0,projectedActors=0,inFrameActors=0;
+      for(const actor of actors){
+        if(!actor.mixer||!actor.root.visible)continue;
+        projected.copy(actor.root.position).project(camera);
+        const actualX=(projected.x+1)*WIDTH/2;
+        const actualY=(1-projected.y)*HEIGHT/2;
+        const expectedX=(actor.root.position.x-worldView.x)*WIDTH/worldView.width;
+        const expectedY=(HEIGHT-actor.root.position.y-worldView.y)*HEIGHT/worldView.height;
+        maxError=Math.max(maxError,Math.hypot(actualX-expectedX,actualY-expectedY));
+        projectedActors++;
+        if(Math.abs(projected.x)<=1&&Math.abs(projected.y)<=1&&Math.abs(projected.z)<=1)inFrameActors++;
+      }
+      gameState.dataset.modelProjectionError=String(maxError);
+      gameState.dataset.modelProjectedActors=String(projectedActors);
+      gameState.dataset.modelInFrameActors=String(inFrameActors);
     }
   }
   frame=window.requestAnimationFrame(renderFrame);

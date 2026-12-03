@@ -88,6 +88,22 @@ async function runCase(label,viewport){
     }));
     throw error;
   }
+  // Require all six original rig anchors to project into the logical
+  // Phaser canvas at the intended positions, not merely submit draw calls.
+  await page.waitForFunction(()=>{
+    const d=document.getElementById('game-state')?.dataset;
+    return d?.modelProjectedActors==='6'&&Number(d.modelTriangles)>0;
+  },null,{timeout:15000});
+  const projection=await page.locator('#game-state').evaluate(el=>({
+    actors:Number(el.dataset.modelProjectedActors),
+    inFrame:Number(el.dataset.modelInFrameActors),
+    error:Number(el.dataset.modelProjectionError)
+  }));
+  assert.equal(projection.actors,6);
+  assert.equal(projection.inFrame,6,'all six fighter anchors must be in the logical arena frame');
+  assert.ok(Number.isFinite(projection.error)&&projection.error<0.5,
+    'actual camera projection must match Phaser world placement: '+JSON.stringify(projection));
+  console.log('GAMBIT_MODEL_PROJECTION '+JSON.stringify({viewport:label,...projection}));
   // Capture the actual playable frame, without intro or result overlays.
   // A green CI run does not establish art quality; reviewers need this image.
   await page.screenshot({path:'browser-evidence/'+label+'-arena-ready.png'});

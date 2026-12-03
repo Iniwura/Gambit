@@ -53,3 +53,10 @@ The desktop launcher cluster is now consolidated into one responsive toolbar. Th
 ## Tablet correction — 3 December 2026
 
 The Hotseat entry is ordered first in the horizontally scrollable tablet toolbar so the primary local Arena entry remains visible at 768–1100px widths. The independent 820px hotseat browser check verifies viewport bounds, pointer targeting, open/close behavior and no browser errors. Awaiting the integrated rerun.
+
+
+## Original model integration review — 3 December 2026
+
+Exact R34 GLBs are now tracked under `public/models/` with the manifest and upstream creator license. The source hashes match the R34 record; three models, six faction instances, native clips. This does not recover the complete R34–R36 GAMBIT-specific source archives or clear third-party silhouette concerns.
+
+Exact-head run 47114532032 at 8877e2e passed all four quality gates, but visual review **rejected** its actual Arena screenshot: orthographic camera translation displaced the rendered models over the lower command controls, leaving the lane markers empty. Mesh draw counts had allowed the defect through. The follow-up keeps the camera at the world origin with absolute orthographic bounds and requires all six projected anchors to be in the logical arena frame, with less than 0.5 logical pixel error. New screenshot review and CI remain mandatory. The mobile ENVELOP stage still crops the logical canvas; logical projection is not proof of all six fighters being visible on a physical phone. Final art acceptance remains NOT APPROVED.
