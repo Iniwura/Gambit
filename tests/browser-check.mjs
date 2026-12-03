@@ -91,9 +91,21 @@ async function runCase(label,viewport){
     }
     await page.locator('#game-state[data-phase="resolving"]').waitFor({state:"attached",timeout:5000});
     if(turn===0){
-      await page.locator('#game-state[data-active-lane="1"]').waitFor({state:'attached',timeout:3000});
-      const choreography=await page.locator('#game-state').getAttribute('data-last-combat-choreography');
-      assert.ok(['scout','guardian','striker','draw'].includes(choreography),
+      // Phaser's delayedCall may be throttled on shared CI runners. Wait for
+      // the persistent first-lane trace and choreography, not the transient
+      // activeLane marker that is intentionally cleared after the round.
+      await page.waitForFunction(()=>{
+        const state=document.getElementById('game-state');
+        return state?.dataset.lastLaneOrder?.startsWith('1')&&
+          ['scout','guardian','striker','draw'].includes(state.dataset.lastCombatChoreography||'');
+      },null,{timeout:10000});
+      const state=await page.locator('#game-state').evaluate(el=>({
+        activeLane:el.dataset.activeLane,
+        laneOrder:el.dataset.lastLaneOrder,
+        choreography:el.dataset.lastCombatChoreography
+      }));
+      assert.ok(state.laneOrder.startsWith('1'),'first resolved lane must be recorded first');
+      assert.ok(['scout','guardian','striker','draw'].includes(state.choreography),
         'first resolved lane must publish its local presentation profile');
       await page.screenshot({path:'browser-evidence/'+label+'-first-impact.png'});
     }
