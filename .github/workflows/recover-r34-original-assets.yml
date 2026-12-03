@@ -1,0 +1,89 @@
+name: Recover authenticated GAMBIT R34 originals
+on:
+  push:
+    branches: [art/recover-r34-originals]
+    paths:
+      - ".asset-recovery/R34.request"
+permissions:
+  contents: read
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact upstream model binaries and license records
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p recovered/R34
+          base="https://raw.githubusercontent.com/RamonLinares/atlas-09/1b8fb9d54160215c071c5a29a49b1c36dc01f0df"
+          curl --fail --location --retry 3 --retry-delay 2 "$base/public/models/aether-02.glb" -o recovered/R34/aether-02.glb
+          curl --fail --location --retry 3 --retry-delay 2 "$base/public/models/vanguard-07.glb" -o recovered/R34/vanguard-07.glb
+          curl --fail --location --retry 3 --retry-delay 2 "$base/public/models/ronin-04.glb" -o recovered/R34/ronin-04.glb
+          curl --fail --location --retry 3 --retry-delay 2 "$base/ASSET-LICENSE.md" -o recovered/R34/ASSET-LICENSE.md
+          curl --fail --location --retry 3 --retry-delay 2 "$base/LICENSES/CC0-1.0.txt" -o recovered/R34/CC0-1.0.txt
+          curl --fail --location --retry 3 --retry-delay 2 "$base/AETHER-02.md" -o recovered/R34/AETHER-02.md
+          curl --fail --location --retry 3 --retry-delay 2 "$base/VANGUARD-07.md" -o recovered/R34/VANGUARD-07.md
+          curl --fail --location --retry 3 --retry-delay 2 "$base/RONIN-04.md" -o recovered/R34/RONIN-04.md
+      - name: Authenticate Git blob identities and inspect GLB structure
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, struct
+          root = pathlib.Path("recovered/R34")
+          expected = [
+              ("aether-02.glb", "2a7713401c5111c266ff19dab3efd40b351634a4", 5992836, 11),
+              ("vanguard-07.glb", "32536bad2a9542f5a02675535709817322678372", 6582908, 7),
+              ("ronin-04.glb", "92ba2cfe2d447835e5a888ff8dc1d118a7139704", 7598824, 12),
+          ]
+          records = []
+          for filename, expected_blob, expected_size, expected_animations in expected:
+              data = (root / filename).read_bytes()
+              blob = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+              sha256 = hashlib.sha256(data).hexdigest()
+              if len(data) != expected_size:
+                  raise SystemExit(f"{filename}: size mismatch {len(data)} != {expected_size}")
+              if blob != expected_blob:
+                  raise SystemExit(f"{filename}: Git blob mismatch {blob} != {expected_blob}")
+              if data[:4] != b"glTF":
+                  raise SystemExit(f"{filename}: invalid GLB magic")
+              version, total_length = struct.unpack_from("<II", data, 4)
+              json_length, json_type = struct.unpack_from("<II", data, 12)
+              if version != 2 or total_length != len(data) or json_type != 0x4E4F534A:
+                  raise SystemExit(f"{filename}: invalid GLB v2 container header")
+              doc = json.loads(data[20:20 + json_length].decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+              animations = len(doc.get("animations", []))
+              if animations != expected_animations:
+                  raise SystemExit(f"{filename}: animation count {animations} != {expected_animations}")
+              for field in ("meshes", "nodes", "skins", "materials"):
+                  if not doc.get(field):
+                      raise SystemExit(f"{filename}: missing {field}")
+              records.append({
+                  "file": filename, "bytes": len(data), "git_blob_sha1": blob,
+                  "sha256": sha256, "glb_version": version,
+                  "meshes": len(doc["meshes"]), "nodes": len(doc["nodes"]),
+                  "skins": len(doc["skins"]), "materials": len(doc["materials"]),
+                  "textures": len(doc.get("textures", [])),
+                  "images": len(doc.get("images", [])), "animations": animations
+              })
+          license_text = (root / "ASSET-LICENSE.md").read_text(encoding="utf-8")
+          if "CC0 1.0" not in license_text or "third-party" not in license_text.lower():
+              raise SystemExit("Expected CC0 statement and third-party limitation not found")
+          manifest = {
+              "purpose": "Exact R34 original-model recovery; no replacement assets",
+              "upstream_repository": "RamonLinares/atlas-09",
+              "upstream_commit": "1b8fb9d54160215c071c5a29a49b1c36dc01f0df",
+              "license": "CC0 1.0 for rights held by the creator; unrelated third-party rights are not granted",
+              "models": records
+          }
+          (root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+          print(json.dumps(manifest, indent=2))
+          PY
+      - name: Upload authenticated original-art package
+        uses: actions/upload-artifact@v4
+        with:
+          name: gambit-r34-original-models-authenticated
+          path: recovered/R34/
+          if-no-files-found: error
+          retention-days: 7
