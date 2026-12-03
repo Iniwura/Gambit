@@ -65,6 +65,9 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
     gameState.dataset.weaponScoutActors='0';
     gameState.dataset.weaponGuardianActors='0';
     gameState.dataset.weaponStrikerActors='0';
+    gameState.dataset.weaponAnchorRigActors='0';
+    gameState.dataset.weaponAnchorFailures='';
+    gameState.dataset.weaponAnchorPublishCount='0';
     gameState.dataset.weaponCueStarts='0';
     gameState.dataset.weaponCueFailures='0';
     gameState.dataset.weaponCueRoles='';
@@ -140,11 +143,23 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
   function publishWeaponMetrics(){
     if(!gameState)return;
     const counts=[0,0,0];
-    for(const actor of actors)if(actor.weaponReady)counts[actor.role]++;
+    const failures:string[]=[];
+    let rigActors=0;
+    for(const actor of actors){
+      if(actor.weaponRig)rigActors++;
+      if(actor.weaponReady)counts[actor.role]++;
+      else{
+        const roleName=actor.role===0?'scout':actor.role===1?'guardian':'striker';
+        failures.push(roleName+'-'+actor.team+':'+(actor.weaponRig?.failureReason??'rig-not-created'));
+      }
+    }
     gameState.dataset.weaponScoutActors=String(counts[0]);
     gameState.dataset.weaponGuardianActors=String(counts[1]);
     gameState.dataset.weaponStrikerActors=String(counts[2]);
     gameState.dataset.weaponAnchorActors=String(counts[0]+counts[1]+counts[2]);
+    gameState.dataset.weaponAnchorRigActors=String(rigActors);
+    gameState.dataset.weaponAnchorFailures=failures.join(';');
+    gameState.dataset.weaponAnchorPublishCount=String(Number(gameState.dataset.weaponAnchorPublishCount||'0')+1);
   }
 
   function startIdle(state:ActorState){
@@ -303,6 +318,9 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
       gameState.dataset.weaponScoutActors='0';
       gameState.dataset.weaponGuardianActors='0';
       gameState.dataset.weaponStrikerActors='0';
+      gameState.dataset.weaponAnchorRigActors='0';
+      gameState.dataset.weaponAnchorFailures='';
+      gameState.dataset.weaponAnchorPublishCount='0';
       gameState.dataset.weaponCueStarts='0';
       gameState.dataset.weaponCueFailures='0';
       gameState.dataset.weaponCueRoles='';
