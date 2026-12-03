@@ -107,3 +107,144 @@
 @media(prefers-reduced-motion:reduce){
   #gambit-blacksite-overlay *,#gambit-blacksite-open{transition:none!important}
 }
+
+/* Isolated visual-development pass: BLACKSITE classified terminal skin.
+   Functional mission state, clue rules and wallet boundaries are unchanged. */
+#gambit-blacksite-overlay{
+  background:
+    radial-gradient(ellipse at 50% -12%,rgba(46,111,133,.25),transparent 58%),
+    radial-gradient(ellipse at 4% 100%,rgba(179,105,55,.09),transparent 38%),
+    linear-gradient(180deg,rgba(3,8,18,.94),rgba(4,10,20,.98)),
+    repeating-linear-gradient(0deg,rgba(121,169,187,.035) 0 1px,transparent 1px 4px);
+}
+#gambit-blacksite-dialog{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid #64849b;
+  background:linear-gradient(145deg,#172b40 0%,#0c1728 54%,#142338 100%);
+  box-shadow:0 0 0 1px rgba(122,183,202,.13),0 24px 84px rgba(0,0,0,.66);
+}
+#gambit-blacksite-dialog::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background-image:
+    linear-gradient(rgba(115,163,184,.10) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(115,163,184,.10) 1px,transparent 1px);
+  background-size:34px 34px;
+  opacity:.24;
+  mask-image:linear-gradient(180deg,#000 0%,transparent 78%);
+}
+#gambit-blacksite-dialog::after{
+  content:"";
+  position:absolute;
+  top:0;left:0;right:0;
+  height:3px;
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent 0%,#69dce9 18%,#f1c16e 50%,#f17cae 82%,transparent 100%);
+  box-shadow:0 0 22px rgba(105,220,233,.25);
+}
+#gambit-blacksite-dialog .gb-head{
+  padding:5px 0 15px;
+  border-bottom-color:#42627c;
+  background:linear-gradient(90deg,rgba(36,76,99,.18),transparent 80%);
+}
+#gambit-blacksite-title{
+  display:inline-flex;
+  align-items:center;
+  gap:11px;
+  color:#f0fbff;
+  letter-spacing:.16em;
+  text-shadow:0 0 18px rgba(102,218,235,.18);
+}
+#gambit-blacksite-title::before{
+  content:"";
+  width:10px;height:10px;flex:none;
+  border:2px solid #75dce8;
+  transform:rotate(45deg);
+  box-shadow:0 0 12px rgba(117,220,232,.36);
+}
+#gambit-blacksite-dialog .gb-status{
+  background:linear-gradient(100deg,rgba(21,59,78,.95),rgba(23,37,57,.96) 58%,rgba(66,43,42,.58));
+  border-color:#557a91;
+  box-shadow:inset 0 1px 0 rgba(220,245,255,.055),0 8px 24px rgba(0,0,0,.15);
+}
+#gambit-blacksite-phase{color:#9feaf1}
+#gambit-blacksite-phase::before{
+  content:"";
+  display:inline-block;
+  width:7px;height:7px;
+  margin:0 9px 1px 0;
+  border-radius:50%;
+  background:#70e0cb;
+  box-shadow:0 0 10px rgba(112,224,203,.55);
+}
+#gambit-blacksite-attempts{color:#ffda9b}
+#gambit-blacksite-message{
+  padding:9px 12px;
+  border-left:2px solid #e5bb72;
+  background:linear-gradient(90deg,rgba(113,83,42,.22),transparent);
+}
+#gambit-blacksite-dialog #gambit-blacksite-briefing,
+#gambit-blacksite-dialog #gambit-blacksite-active,
+#gambit-blacksite-dialog #gambit-blacksite-terminal,
+#gambit-blacksite-dialog #gambit-blacksite-debrief{
+  padding:13px 15px 15px;
+  border:1px solid rgba(91,132,155,.42);
+  border-radius:9px;
+  background:linear-gradient(145deg,rgba(18,39,59,.82),rgba(8,19,33,.76));
+}
+#gambit-blacksite-dialog .gb-glyphs label{
+  padding:10px;
+  border:1px solid #38566d;
+  border-radius:8px;
+  background:linear-gradient(155deg,rgba(21,48,70,.96),rgba(9,22,37,.96));
+}
+#gambit-blacksite-dialog .gb-glyphs select{
+  height:58px;
+  border-color:#648da4;
+  background:linear-gradient(180deg,#203f59,#10253a);
+  box-shadow:inset 0 1px 0 rgba(229,248,255,.08),0 5px 14px rgba(0,0,0,.18);
+  color:#f4fcff;
+  font-size:24px;
+  font-weight:800;
+  text-align:center;
+}
+#gambit-blacksite-dialog button{
+  transition:transform 130ms ease,border-color 130ms ease,background 130ms ease,box-shadow 130ms ease;
+}
+#gambit-blacksite-dialog button:hover{
+  transform:translateY(-1px);
+  box-shadow:0 5px 16px rgba(0,0,0,.22);
+}
+#gambit-blacksite-submit,#gambit-blacksite-begin,#gambit-blacksite-retry{
+  background:linear-gradient(105deg,#155c70,#1b7180)!important;
+  box-shadow:inset 0 1px 0 rgba(231,255,255,.14),0 7px 18px rgba(0,0,0,.22);
+  letter-spacing:.045em;
+}
+#gambit-blacksite-history li{
+  margin:6px 0;
+  padding:8px 11px;
+  border:1px solid rgba(77,113,137,.35);
+  border-left:2px solid #6fc8d5;
+  border-radius:5px;
+  background:linear-gradient(90deg,rgba(21,50,70,.72),rgba(12,25,42,.58));
+}
+#gambit-blacksite-dialog footer{
+  color:#b6cbd8;
+  letter-spacing:.08em;
+}
+@media(max-width:700px){
+  #gambit-blacksite-dialog .gb-glyphs label{padding:7px 5px}
+  #gambit-blacksite-dialog .gb-glyphs select{height:52px;font-size:21px}
+  #gambit-blacksite-dialog #gambit-blacksite-briefing,
+  #gambit-blacksite-dialog #gambit-blacksite-active,
+  #gambit-blacksite-dialog #gambit-blacksite-terminal,
+  #gambit-blacksite-dialog #gambit-blacksite-debrief{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  #gambit-blacksite-dialog button{transition:none!important;transform:none!important}
+}

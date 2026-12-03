@@ -1,5 +1,9 @@
 # GAMBIT — verified engineering status
 
+## Isolated visual development — 3 December 2026
+
+BLACKSITE local-training briefing now has a classified-facility terminal treatment: layered dark-metal surfaces, restrained cyan/amber/pink status accents, technical grid/scanline texture, clearer glyph selector cards, and distinct attempt-history rows. Added desktop/mobile screenshot capture and browser assertions for the new visual skin. This is an isolated design-track prototype only; the four-glyph local mission logic, hidden-code handling, wallet separation, and onchain contracts are unchanged. Not approved final art, not production integration, and not an encrypted BLACKSITE mission.
+
 Updated 2026-11-21. Engineering work is in **draft PR #5** (`build/verified-first-slice`), not merged to main.
 
 ## First real encrypted 3v3 duel — COMPLETED on Sepolia

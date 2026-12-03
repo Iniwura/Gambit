@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import {chromium} from 'playwright';
 
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const ROOT='http://127.0.0.1:4173';
+await fs.mkdir('browser-evidence',{recursive:true});
 
 async function runScenario(label,viewport){
   const context=await browser.newContext({
@@ -31,6 +33,15 @@ async function runScenario(label,viewport){
     assert.equal(await launch.getAttribute('aria-expanded'),'true');
     assert.equal(await overlay.getAttribute('data-phase'),'briefing');
     assert.equal(await overlay.getAttribute('data-scene'),'blacksite-training');
+    const skin=await page.locator('#gambit-blacksite-dialog').evaluate(el=>({
+      position:getComputedStyle(el).position,
+      background:getComputedStyle(el).backgroundImage,
+      accent:getComputedStyle(el,'::after').backgroundImage
+    }));
+    assert.equal(skin.position,'relative');
+    assert.notEqual(skin.background,'none');
+    assert.notEqual(skin.accent,'none');
+    await page.screenshot({path:'browser-evidence/blacksite-'+label+'-briefing.png'});
     if(viewport.width<700){
       assert.equal(await page.locator('#gambit-blacksite-open').isVisible(),false,
         'fixed desktop BLACKSITE launcher must not collide with mobile wallet controls');
