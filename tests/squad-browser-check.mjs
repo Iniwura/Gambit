@@ -30,32 +30,56 @@ async function run(viewport){
   assert.equal(await state.getAttribute('data-fighter-plans'),'3');
   assert.equal(await state.getAttribute('data-selected-role'),'SCOUT');
   assert.equal(await state.getAttribute('data-selected-base'),'2');
-  // Choose Guardian, set its opening move to STRIKE.
+  // Set each role to FLANK / STRIKE-trigger / STRIKE-response. Against the
+  // deterministic volatile bot this creates visible, settled Strike wins for
+  // different original rigs without forcing or editing match outcomes.
   if(mobile)await page.locator('.gambit-mobile-role').nth(1).click();
   else await selectCanvas(page,470,653);
   assert.equal(await state.getAttribute('data-selected-role'),'GUARDIAN');
   assert.equal(await state.getAttribute('data-selected-base'),'1');
-  if(mobile)await page.locator('.gambit-mobile-action-group').nth(0).locator('button').nth(0).click();
-  else await selectCanvas(page,108,755);
-  assert.equal(await state.getAttribute('data-selected-base'),'0');
+  if(mobile)await page.locator('.gambit-mobile-action-group').nth(0).locator('button').nth(2).click();
+  else await selectCanvas(page,318,755);
+  assert.equal(await state.getAttribute('data-selected-base'),'2');
+  if(mobile)await page.locator('.gambit-mobile-action-group').nth(1).locator('button').nth(0).click();
+  else await selectCanvas(page,468,755);
+  assert.equal(await state.getAttribute('data-selected-trigger'),'0');
+  if(mobile)await page.locator('.gambit-mobile-action-group').nth(2).locator('button').nth(0).click();
+  else await selectCanvas(page,853,755);
+  assert.equal(await state.getAttribute('data-selected-response'),'0');
+
   // Changing Guardian must not mutate Scout's independent plan.
   if(mobile)await page.locator('.gambit-mobile-role').nth(0).click();
   else await selectCanvas(page,165,653);
   assert.equal(await state.getAttribute('data-selected-role'),'SCOUT');
   assert.equal(await state.getAttribute('data-selected-base'),'2');
-  // Change Striker, then come back to Guardian and confirm persistence.
+  assert.equal(await state.getAttribute('data-selected-trigger'),'0');
+  assert.equal(await state.getAttribute('data-selected-response'),'1');
+  if(mobile)await page.locator('.gambit-mobile-action-group').nth(2).locator('button').nth(0).click();
+  else await selectCanvas(page,853,755);
+  assert.equal(await state.getAttribute('data-selected-response'),'0');
+
+  // Change Striker independently, then return to Guardian and confirm all
+  // three saved fields are still intact.
   if(mobile)await page.locator('.gambit-mobile-role').nth(2).click();
   else await selectCanvas(page,775,653);
   assert.equal(await state.getAttribute('data-selected-role'),'STRIKER');
   if(mobile)await page.locator('.gambit-mobile-action-group').nth(0).locator('button').nth(2).click();
   else await selectCanvas(page,318,755);
+  if(mobile)await page.locator('.gambit-mobile-action-group').nth(1).locator('button').nth(0).click();
+  else await selectCanvas(page,468,755);
+  if(mobile)await page.locator('.gambit-mobile-action-group').nth(2).locator('button').nth(0).click();
+  else await selectCanvas(page,853,755);
   assert.equal(await state.getAttribute('data-selected-base'),'2');
+  assert.equal(await state.getAttribute('data-selected-trigger'),'0');
+  assert.equal(await state.getAttribute('data-selected-response'),'0');
   if(mobile)await page.locator('.gambit-mobile-role').nth(1).click();
   else await selectCanvas(page,470,653);
-  assert.equal(await state.getAttribute('data-selected-base'),'0');
-  if(mobile)await page.locator('.gambit-mobile-formation').nth(1).click();
+  assert.equal(await state.getAttribute('data-selected-base'),'2');
+  assert.equal(await state.getAttribute('data-selected-trigger'),'0');
+  assert.equal(await state.getAttribute('data-selected-response'),'0');
+  if(mobile)await page.locator('.gambit-mobile-formation').nth(mobile?0:1).click();
   else await selectCanvas(page,1165,653);
-  assert.equal(await state.getAttribute('data-formation'),'PIVOT');
+  assert.equal(await state.getAttribute('data-formation'),mobile?'HOLD':'PIVOT');
   if(mobile)await page.locator('#gambit-mobile-lock').click();
   else await selectCanvas(page,1261,754);
   await page.locator('#game-state[data-phase="resolving"]').waitFor({timeout:7000});
@@ -78,6 +102,13 @@ async function run(viewport){
     callbacks:Number(el.dataset.laneCallbackStarts||0),
     completedCallbacks:Number(el.dataset.laneCallbackCompletes||0),
     effectErrors:Number(el.dataset.roleEffectErrors||0),
+    weaponAnchors:Number(el.dataset.weaponAnchorActors||0),
+    scoutAnchors:Number(el.dataset.weaponScoutActors||0),
+    guardianAnchors:Number(el.dataset.weaponGuardianActors||0),
+    strikerAnchors:Number(el.dataset.weaponStrikerActors||0),
+    weaponCueStarts:Number(el.dataset.weaponCueStarts||0),
+    weaponCueFailures:Number(el.dataset.weaponCueFailures||0),
+    weaponCueRoles:(el.dataset.weaponCueRoles||'').split(',').filter(Boolean),
     timerSource:el.dataset.practiceTimerSource,
     clockPaused:el.dataset.sceneClockPaused,
     lanes:el.dataset.lastLaneOrder||'',
@@ -93,6 +124,14 @@ async function run(viewport){
   assert.equal(effects.callbacks,3,'all three wall-clock lane callbacks must start: '+JSON.stringify(effects));
   assert.equal(effects.completedCallbacks,3,'all three lane callbacks must complete: '+JSON.stringify(effects));
   assert.equal(effects.effectErrors,0,'no role presentation may fail: '+JSON.stringify(effects));
+  assert.equal(effects.weaponAnchors,6,'both factions must expose all six bone-anchored weapon rigs: '+JSON.stringify(effects));
+  assert.deepEqual([effects.scoutAnchors,effects.guardianAnchors,effects.strikerAnchors],[2,2,2],
+    'each original role anchor must be instantiated for both factions: '+JSON.stringify(effects));
+  assert.ok(effects.weaponCueStarts>=2,'settled Strike wins must trigger real weapon effects: '+JSON.stringify(effects));
+  assert.equal(effects.weaponCueFailures,0,'all triggered Strike effects must find their original rig anchors: '+JSON.stringify(effects));
+  const expectedCueRoles=mobile?['guardian','striker']:['scout','striker'];
+  for(const role of expectedCueRoles)assert.ok(effects.weaponCueRoles.includes(role),
+    'expected bone-anchored '+role+' Strike cue: '+JSON.stringify(effects));
   await page.waitForFunction(()=>{
     const phase=document.getElementById('game-state')?.dataset.phase;
     return phase==='ready'||phase==='finished';
