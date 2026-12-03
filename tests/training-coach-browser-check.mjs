@@ -211,9 +211,6 @@ async function tabletNavigation(width){
     for(const id of buttons){
       const locator=page.locator('#'+id);
       assert.equal(await locator.isVisible(),true,id+' must be visible');
-      // The tablet toolbar intentionally scrolls horizontally. Each control
-      // must be reachable in its own scrolled position, not simultaneously.
-      await locator.scrollIntoViewIfNeeded();
       const rect=await locator.boundingBox();
       assert.ok(rect,id+' must have a real hit target');
       assert.ok(rect.x>=0&&rect.x+rect.width<=width,

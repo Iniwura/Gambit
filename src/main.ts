@@ -870,7 +870,8 @@ mountDesktopLauncherBar();
 
 const game=new Phaser.Game({
   type:Phaser.AUTO,parent:'app',width:W,height:H,backgroundColor:'#060b16',
-  scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
+  scale:{mode:window.matchMedia('(max-width:700px)').matches
+    ?Phaser.Scale.ENVELOP:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
   render:{antialias:true,pixelArt:false},scene:[GambitArena]
 });
 function fail(message:string){const box=document.getElementById('error');if(box){box.style.display='block';box.textContent='GAMBIT could not start: '+message;}}

@@ -14,6 +14,12 @@ try {
   await page.locator('#game-state[data-phase="intro"]').waitFor({timeout:20000});
   const deck=page.locator('#gambit-mobile-deck');
   assert.equal(await deck.isVisible(),true,'real mobile command deck required');
+  const appBounds=await page.locator('#app').boundingBox();
+  const canvasBounds=await page.locator('canvas').boundingBox();
+  assert.ok(canvasBounds.height>=appBounds.height-2,
+    'immersive mobile arena must fill the taller stage');
+  assert.ok(canvasBounds.width>=appBounds.width-2,
+    'immersive mobile arena must retain a centered crop of the full battle deck');
   const styles=deck.locator('.gambit-mobile-style');
   assert.equal(await styles.count(),3,'all three local bot styles must be touch accessible');
   await styles.nth(0).click();

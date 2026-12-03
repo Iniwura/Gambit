@@ -42,23 +42,13 @@ export function mountSepoliaPanel(address:string,getPlan:()=>Plan,onVerified?:(r
   launch.type='button';
   launch.setAttribute('aria-haspopup','dialog');
   launch.style.cssText='position:fixed;top:9px;right:12px;z-index:10010;background:#142844;border:1px solid #58e4f3;border-radius:11px;color:white;padding:11px 17px;font-weight:750;cursor:pointer;';
-  // Preserve the existing opt-in dialog on touch layouts without floating
-  // a desktop wallet control over the arena.
-  const mobileLaunch=document.createElement('button');
-  mobileLaunch.type='button';
-  mobileLaunch.id='gambit-chain-mobile-launch';
-  mobileLaunch.className='gambit-mobile-chain-launch';
-  mobileLaunch.textContent='SEPOLIA';
-  mobileLaunch.setAttribute('aria-label','Sepolia challenges (one fighter)');
-  mobileLaunch.setAttribute('aria-haspopup','dialog');
-  document.querySelector('#gambit-mobile-deck .gambit-mobile-head')?.append(mobileLaunch);
   const overlay=document.createElement('section');
   overlay.id='gambit-chain-dialog';
   overlay.setAttribute('role','dialog');
   overlay.setAttribute('aria-modal','true');
   overlay.setAttribute('aria-labelledby','gambit-chain-title');
   overlay.hidden=true;
-  overlay.style.cssText='position:fixed;inset:0;z-index:10030;background:#030712e8;display:flex;justify-content:center;align-items:center;padding:12px;';
+  overlay.style.cssText='position:fixed;inset:0;z-index:10011;background:#030712e8;display:flex;justify-content:center;align-items:center;padding:12px;';
 
   const card=document.createElement('div');
   card.style.cssText='width:min(550px,100%);max-height:94vh;overflow:auto;background:#101c33;border:1px solid #52729a;border-radius:18px;color:#e9f7ff;padding:24px;font:15px/1.5 system-ui,sans-serif;box-shadow:0 20px 80px #000a';
@@ -132,13 +122,8 @@ export function mountSepoliaPanel(address:string,getPlan:()=>Plan,onVerified?:(r
   overlay.append(card);document.body.append(launch,overlay);
   // A hidden dialog must be truly non-interactive.
   const setVisibility=()=>{overlay.style.display=overlay.hidden?'none':'flex';};
-  const open=()=>{
-    if(busy||document.body.dataset.gambitFeatureOverlay||
-       document.getElementById('gambit-squad-dialog')?.hidden===false)return;
-    overlay.hidden=false;setVisibility();close.focus();
-  };
+  const open=()=>{overlay.hidden=false;setVisibility();close.focus();};
   launch.addEventListener('click',open);
-  mobileLaunch.addEventListener('click',open);
   close.addEventListener('click',()=>setVisibility());
   window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!busy){overlay.hidden=true;setVisibility();}});
   setVisibility();
@@ -177,6 +162,5 @@ export function mountSepoliaPanel(address:string,getPlan:()=>Plan,onVerified?:(r
     for(const b of controls)b.disabled=next;
     close.disabled=next;
     launch.disabled=next;
-    mobileLaunch.disabled=next;
   }
 }

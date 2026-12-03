@@ -37,6 +37,15 @@ async function runCase(label,viewport){
     }
   }else{
     assert.equal(await launcherBar.isVisible(),false,'desktop toolbar is hidden on mobile');
+    const appBounds=await page.locator('#app').boundingBox();
+    const mobileCanvasBounds=await canvas.boundingBox();
+    assert.ok(mobileCanvasBounds.height>=appBounds.height-2,
+      'mobile arena must fill the taller stage instead of shrinking to a 16:9 thumbnail');
+    assert.ok(mobileCanvasBounds.width>=appBounds.width-2,
+      'mobile arena must use an immersive crop while retaining both squad flanks');
+    assert.ok(mobileCanvasBounds.x<=appBounds.x+1&&
+      mobileCanvasBounds.x+mobileCanvasBounds.width>=appBounds.x+appBounds.width-1,
+      'mobile arena must cover the full stage width');
     assert.equal(await page.locator('#gambit-chain-launch').isVisible(),false,
       'legacy desktop Sepolia launcher must not float over the mobile arena');
     const chain=page.locator('#gambit-chain-mobile-launch');
@@ -53,7 +62,11 @@ async function runCase(label,viewport){
   await page.screenshot({path:'browser-evidence/'+label+'-intro.png'});
   // Exercise the real visible entry control on both viewport sizes.
   const startBounds=await canvas.boundingBox();
-  await page.mouse.click(startBounds.x+startBounds.width/2,startBounds.y+startBounds.height*(496/810));
+  if(viewport.width<600){
+    await page.locator('#gambit-mobile-enter').click();
+  }else{
+    await page.mouse.click(startBounds.x+startBounds.width/2,startBounds.y+startBounds.height*(496/810));
+  }
   try{
     await page.locator('#game-state[data-phase="ready"]').waitFor({state:"attached",timeout:8000});
   }catch(error){
@@ -87,10 +100,9 @@ async function runCase(label,viewport){
       await page.keyboard.press(['a','s','d'][(turn+1)%3]);
       await page.keyboard.press('Enter');
     }else{
-      const r=await canvas.boundingBox();
-      // Choose a tactical lane and commit with large touch target.
-      await page.mouse.click(r.x+r.width*((108+turn%3*105)/1440),r.y+r.height*(755/810));
-      await page.mouse.click(r.x+r.width*(1261/1440),r.y+r.height*(754/810));
+      // Mobile commands stay in the in-flow touch deck; never rely on a
+      // cropped desktop-canvas coordinate or an off-screen Phaser hit target.
+      await page.locator('#gambit-mobile-lock').click();
     }
     await page.locator('#game-state[data-phase="resolving"]').waitFor({state:"attached",timeout:5000});
     if(turn===0){
