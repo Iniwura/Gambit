@@ -14,7 +14,7 @@ export interface WeaponEffectRig {
   role: WeaponEffectRole;
   team: WeaponEffectTeam;
   ready: boolean;
-  model: THREE.Group;
+  model: THREE.Object3D;
   scene: THREE.Scene;
   cueKind: WeaponCueKind | null;
   cueStartedAt: number;
@@ -52,7 +52,7 @@ function componentValue(
  * SkinnedMesh.getVertexPosition applies the model's bind matrices and current
  * bone transforms; no guessed sword endpoint is used.
  */
-function findBladeTipVertices(model: THREE.Group, mesh: THREE.SkinnedMesh): number[] {
+function findBladeTipVertices(model: THREE.Object3D, mesh: THREE.SkinnedMesh): number[] {
   const jointIndex = mesh.skeleton.bones.findIndex(bone => bone.name === 'sword.R');
   const skinIndex = mesh.geometry.getAttribute('skinIndex');
   const skinWeight = mesh.geometry.getAttribute('skinWeight');
@@ -136,7 +136,7 @@ function createBladeTrail(team: WeaponEffectTeam): {
 }
 
 export function createWeaponEffectRig(
-  model: THREE.Group,
+  model: THREE.Object3D,
   scene: THREE.Scene,
   role: WeaponEffectRole,
   team: WeaponEffectTeam
