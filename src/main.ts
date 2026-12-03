@@ -13,6 +13,7 @@ import {renderReactorDeck} from './visual/arena';
 import {makeFighter} from './visual/characters';
 import {createThreeCharacterLayer,type ModelAvatar} from './visual/three-character-layer';
 import {combatChoreography} from './visual/combat-choreography.mjs';
+import {createWeaponAudio} from './visual/weapon-audio.mjs';
 import type {SquadResult,FighterPlan} from './chain/squad-sepolia';
 
 /**
@@ -49,6 +50,22 @@ type Actor={shell:Phaser.GameObjects.Container,origin:{x:number,y:number},avatar
 const names=['STRIKE','GUARD','FLANK'];
 const mobileDeck=createMobileDeck();
 const modelLayer=createThreeCharacterLayer();
+const weaponAudio=createWeaponAudio();
+const weaponAudioToggle=document.getElementById('gambit-sfx-toggle') as HTMLButtonElement|null;
+const weaponAudioState=document.getElementById('game-state');
+if(weaponAudioState){
+  weaponAudioState.dataset.weaponAudioEnabled='false';
+  weaponAudioState.dataset.weaponAudioCueRequests='0';
+  weaponAudioState.dataset.weaponAudioCuePlays='0';
+}
+weaponAudioToggle?.addEventListener('click',()=>{
+  const enabled=weaponAudio.setEnabled(!weaponAudio.isEnabled());
+  weaponAudioToggle.setAttribute('aria-pressed',String(enabled));
+  weaponAudioToggle.textContent=enabled?'SFX ON':'SFX OFF';
+  weaponAudioToggle.setAttribute('aria-label',enabled
+    ?'Mute tactical sound effects':'Enable tactical sound effects');
+  if(weaponAudioState)weaponAudioState.dataset.weaponAudioEnabled=String(enabled);
+});
 // Observations ONLY: the trainer never commands combat, wallet or scoring.
 function emitLocalPractice(detail:Record<string,unknown>){
   window.dispatchEvent(new CustomEvent('gambit:practice-event',{detail}));
@@ -511,6 +528,15 @@ class GambitArena extends Phaser.Scene {
       const cueStarted=this.actors[actorIndex].avatar.weaponCue(loser.x,loser.y);
       if(!cueStarted&&stateEl){
         stateEl.dataset.weaponCueFailures=String(Number(stateEl.dataset.weaponCueFailures||'0')+1);
+      }else if(cueStarted){
+        const weaponRole=role===0?'scout':role===1?'guardian':'striker';
+        if(stateEl){
+          stateEl.dataset.weaponAudioCueRequests=String(Number(stateEl.dataset.weaponAudioCueRequests||'0')+1);
+        }
+        const audioPlayed=weaponAudio.play(weaponRole);
+        if(audioPlayed&&stateEl){
+          stateEl.dataset.weaponAudioCuePlays=String(Number(stateEl.dataset.weaponAudioCuePlays||'0')+1);
+        }
       }
     }
     this.actors[loserIndex].avatar.play(impactClips[loserIndex%3],1.0);
