@@ -20,9 +20,10 @@
     "recover:duel1:readonly": "node scripts/recover-first-duel-readonly.mjs"
   },
   "dependencies": {
-    "phaser": "^4.2.1",
     "@zama-fhe/sdk": "^3.8.0",
-    "ethers": "^6.16.0"
+    "ethers": "^6.16.0",
+    "phaser": "^4.2.1",
+    "three": "^0.185.1"
   },
   "devDependencies": {
     "typescript": "^5.8.3",
