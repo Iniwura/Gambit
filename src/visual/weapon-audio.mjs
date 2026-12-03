@@ -87,12 +87,12 @@ export function createWeaponAudio() {
     if (!next) {
       enabled = false;
       stopActive();
-      if (context?.state === 'running') void context.suspend();
+      if (context?.state === 'running') void context.suspend().catch(() => {});
       return false;
     }
     if (!ensureContext()) return false;
     enabled = true;
-    if (context.state === 'suspended') void context.resume();
+    if (context.state === 'suspended') void context.resume().catch(() => {});
     return true;
   }
 
@@ -131,7 +131,7 @@ export function createWeaponAudio() {
     if (!context || !enabled) return;
     if (document.visibilityState === 'hidden') {
       stopActive();
-      if (context.state === 'running') void context.suspend();
+      if (context.state === 'running') void context.suspend().catch(() => {});
     } else if (context.state === 'suspended') {
       void context.resume();
     }
@@ -142,7 +142,7 @@ export function createWeaponAudio() {
     stopActive();
     document.removeEventListener('visibilitychange', handleVisibility);
     window.removeEventListener('pagehide', dispose);
-    if (context && context.state !== 'closed') void context.close();
+    if (context && context.state !== 'closed') void context.close().catch(() => {});
     context = null;
   }
 
