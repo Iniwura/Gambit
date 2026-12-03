@@ -41,6 +41,10 @@ async function runCase(label,viewport){
       x:Math.round(box.x+box.width*.12),y:Math.round(box.y+box.height*.22),
       width:Math.round(box.width*.76),height:Math.round(box.height*.56)
     }});
+    await page.screenshot({path:'browser-evidence/desktop-reactor-environment.png',clip:{
+      x:Math.round(box.x+box.width*.35),y:Math.round(box.y+box.height*.20),
+      width:Math.round(box.width*.30),height:Math.round(box.height*.65)
+    }});
   }
   for(let turn=0;turn<5;turn++){
     const phase=await page.locator('#game-state').getAttribute('data-phase');

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {REACTOR_PYLONS,CONDUIT_PULSE_X,ambientMotionEnabled} from './environment-profile.mjs';
 
 /**
  * GAMBIT visual direction: a single connected orbital reactor deck.
@@ -124,6 +125,22 @@ export function renderReactorDeck(scene:Phaser.Scene){
     g.fillStyle(DECK.amber,.47).fillRoundedRect(block.x-18,block.y+7,37,3,2);
   }
 
+  // Containment struts and service pylons make the reactor feel engineered
+  // into the deck rather than floating as a decorative circular HUD.
+  for(const pylon of REACTOR_PYLONS){
+    g.lineStyle(13,0x07101b,.98).lineBetween(pylon.x,pylon.y,720,414);
+    g.lineStyle(3,pylon.tint,.24).lineBetween(pylon.x,pylon.y,720,414);
+    g.fillStyle(0x030811,.98).fillRoundedRect(pylon.x-23,pylon.y-22,46,44,8);
+    g.fillStyle(0x263b50,1).fillRoundedRect(pylon.x-19,pylon.y-20,38,39,7);
+    g.lineStyle(2,0x6d8799,.62).strokeRoundedRect(pylon.x-19,pylon.y-20,38,39,7);
+    g.fillStyle(0x0b1928,1).fillRoundedRect(pylon.x-12,pylon.y-13,24,25,4);
+    g.lineStyle(2,pylon.tint,.56).strokeRoundedRect(pylon.x-12,pylon.y-13,24,25,4);
+    g.fillStyle(pylon.tint,.64).fillRoundedRect(pylon.x-3,pylon.y-9,6,17,2);
+    for(const side of [-1,1]){
+      g.fillStyle(0xe2edf2,.65).fillCircle(pylon.x+side*15,pylon.y-14,2);
+    }
+  }
+
   // Central reactor has distinct nested housings and low-frequency lighting.
   g.fillStyle(0x02060c,1).fillCircle(720,414,114);
   g.fillStyle(0x24354b,1).fillCircle(720,414,103);
@@ -149,10 +166,41 @@ export function renderReactorDeck(scene:Phaser.Scene){
   const reactorGlow=scene.add.circle(720,414,50,DECK.amber,.17).setDepth(3);
   const rim=scene.add.circle(720,414,87,DECK.amber,.001)
     .setStrokeStyle(4,DECK.amber,.56).setDepth(3);
-  scene.tweens.add({targets:reactorGlow,scale:1.44,alpha:.04,duration:1700,
-    yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
-  scene.tweens.add({targets:rim,scale:1.14,alpha:0,duration:1900,
-    yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+  const reducedMotion=typeof window!=='undefined'&&typeof window.matchMedia==='function'&&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pylonLights=REACTOR_PYLONS.map(pylon=>{
+    const ring=scene.add.circle(pylon.x,pylon.y-15,9,pylon.tint,.015)
+      .setStrokeStyle(1.5,pylon.tint,.7).setDepth(4);
+    const lamp=scene.add.circle(pylon.x,pylon.y-15,4,pylon.tint,.88).setDepth(5);
+    return {ring,lamp};
+  });
+  const laneLamps=CY.flatMap((y,index)=>{
+    const tint=index===1?DECK.amber:index===0?DECK.cyan:DECK.violet;
+    return [386,1054].map(x=>scene.add.circle(x,y,3,tint,.76).setDepth(6));
+  });
+  if(ambientMotionEnabled(reducedMotion)){
+    scene.tweens.add({targets:reactorGlow,scale:1.44,alpha:.04,duration:1700,
+      yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+    scene.tweens.add({targets:rim,scale:1.14,alpha:0,duration:1900,
+      yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+    pylonLights.forEach(({ring,lamp},index)=>{
+      scene.tweens.add({targets:lamp,alpha:.25,scale:.72,duration:720+index*110,
+        yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+      scene.tweens.add({targets:ring,scale:1.65,alpha:0,delay:index*180,
+        duration:1450,yoyo:false,repeat:-1,repeatDelay:300,ease:'Sine.easeOut'});
+    });
+    laneLamps.forEach((lamp,index)=>{
+      scene.tweens.add({targets:lamp,alpha:.18,scale:.7,duration:680+index*95,
+        yoyo:true,repeat:-1,delay:index*90,ease:'Sine.easeInOut'});
+    });
+    for(const x of CONDUIT_PULSE_X){
+      for(let phase=0;phase<2;phase++){
+        const pulse=scene.add.rectangle(x,250,6,18,DECK.amber,.82).setDepth(4);
+        scene.tweens.add({targets:pulse,y:590,alpha:.18,duration:2850,
+          delay:phase*1425,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+      }
+    }
+  }
 
   const mark=(x:number,y:number,label:string,color:string)=>{
     const t=scene.add.text(x,y,label,{fontFamily:'Arial, sans-serif',

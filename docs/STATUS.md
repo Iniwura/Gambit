@@ -1,3 +1,9 @@
+## Reactor environment presentation — 3 December 2026
+
+The isolated Arena environment now has four containment/service pylons tied into the central reactor housing, illuminated service cores, six lane-status lamps and paired amber energy pulses on both vertical conduits. Ambient reactor, pylon, lane and conduit motion is disabled when `prefers-reduced-motion` is active. Added pure layout/profile tests and a dedicated desktop reactor-detail screenshot.
+
+This remains procedural Phaser scenery, not a final 2.5D/Blender environment plate. It does not introduce collision, navigation, tactical cover, gameplay state, scoring, private information or onchain effects.
+
 ## Arena character and combat presentation — 3 December 2026
 
 The isolated design branch now gives the six arena fighters clearer role silhouettes and powered suit details: Scout telemetry fins, Guardian shield crest and reinforced belt, Striker chevron armor and energy-blade mount, segmented hip guards, visor glint and chest-core lighting. Cosmetic idle pulses respect `prefers-reduced-motion` and do not animate actor position.

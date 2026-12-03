@@ -36,3 +36,8 @@ Use a harsh independent 0-5 score. A public release requires **at least 4/5 in e
 - Animation should account for reduced-motion preferences before release.
 
 **Release guard:** don't mark this PR ready or advertise production-quality game visuals until a human screenshot review and real gameplay testing meet these criteria.
+
+
+## Iteration update — 3 December 2026
+
+The current isolated visual branch adds role-specific suit details, bounded local-practice combat choreography, a symmetric draw response, reactor containment pylons, service-core lights, lane beacons and conduit energy pulses. Character idle and arena ambient motion honor the operating system's reduced-motion preference. These are still procedural visual treatments. They do **not** satisfy the original-art, directional sprite animation, sound, human screenshot review or external playtest gates. Status remains **NOT APPROVED**.
