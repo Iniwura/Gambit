@@ -74,7 +74,7 @@ async function runCase(label,viewport){
       assert.ok(['scout','guardian','striker','draw'].includes(
         await page.locator('#game-state').getAttribute('data-last-combat-choreography')
       ),'resolved local lane must select an explicit role choreography');
-      await page.screenshot({path:'browser-evidence/'+label+'-after-first-round.png');
+      await page.screenshot({path:'browser-evidence/'+label+'-after-first-round.png'});
     }
   }
   const phase=await page.locator('#game-state').getAttribute('data-phase');
