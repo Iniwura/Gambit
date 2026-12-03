@@ -17,8 +17,17 @@ async function run(viewport){
   const response=await page.goto(root,{waitUntil:'networkidle',timeout:35000});
   assert.equal(response.status(),200);
   await page.locator('#game-state[data-phase="intro"]').waitFor({timeout:15000});
-  await page.locator('#game-state[data-models-ready="true"][data-model-actors="6"][data-weapon-anchor-actors="6"]')
+  await page.locator('#game-state[data-models-ready="true"][data-model-actors="6"]')
     .waitFor({timeout:45000});
+  const anchorReadiness=await state.evaluate(el=>({
+    total:Number(el.dataset.weaponAnchorActors||0),
+    scout:Number(el.dataset.weaponScoutActors||0),
+    guardian:Number(el.dataset.weaponGuardianActors||0),
+    striker:Number(el.dataset.weaponStrikerActors||0)
+  }));
+  console.log('GAMBIT_SQUAD_WEAPON_ANCHORS',JSON.stringify(anchorReadiness));
+  assert.deepEqual(anchorReadiness,{total:6,scout:2,guardian:2,striker:2},
+    'both factions must have all original role-specific weapon anchors');
   const mobile=viewport.width<600;
   const sfxToggle=page.locator('#gambit-sfx-toggle');
   assert.equal(await sfxToggle.getAttribute('aria-pressed'),'false','SFX starts disabled');
