@@ -12,6 +12,9 @@ canvas{touch-action:manipulation;display:block}
 #app>canvas:not(#gambit-model-layer){position:relative;z-index:1}
 #gambit-model-layer{position:absolute;left:0;top:0;z-index:2;pointer-events:none;display:block}
 #status{position:fixed;left:12px;top:12px;z-index:5;pointer-events:none;font-size:11px;font-weight:750;letter-spacing:.09em;background:#101b32df;border:1px solid #345070;padding:8px 11px;border-radius:12px}
+#gambit-sfx-toggle{position:fixed;left:12px;top:9px;z-index:10021;min-height:38px;padding:8px 12px;border:1px solid #446781;border-radius:8px;background:#11263a;color:#dff8ff;font:750 10px/1.1 Inter,system-ui,sans-serif;letter-spacing:.05em;cursor:pointer;touch-action:manipulation}
+#gambit-sfx-toggle[aria-pressed="true"]{border-color:#68e4f3;background:#185668;color:#fff;box-shadow:0 0 14px #47d8ec44}
+#gambit-sfx-toggle:focus-visible{outline:3px solid #ffdb85;outline-offset:3px}
 #error{display:none;position:fixed;inset:0;z-index:20;background:#101629;padding:30px;color:#ffbacd;font:16px system-ui}
 .visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 button{font:inherit}a{color:#8bedf9}
@@ -45,6 +48,7 @@ button{font:inherit}a{color:#8bedf9}
   #gambit-squad-launch{display:none!important}
   #app{top:23px;bottom:auto;height:min(77.7778vw,60vh);overflow:hidden}
   #status{top:4px;bottom:auto;left:8px;font-size:10px;pointer-events:none}
+  #gambit-sfx-toggle{top:4px;right:8px;left:auto;min-height:30px;padding:5px 8px;font-size:9px}
   #gambit-mobile-deck{
     position:fixed;top:calc(31px + min(77.7778vw,60vh));bottom:0;left:0;right:0;z-index:4;
     display:flex;flex-direction:column;gap:10px;padding:15px 16px max(18px,env(safe-area-inset-bottom));
@@ -99,6 +103,7 @@ button{font:inherit}a{color:#8bedf9}
 <body>
 <div id="app" aria-label="GAMBIT solo practice arena"></div>
 <div id="status" class="visually-hidden" aria-live="polite">LOCAL PRACTICE · NOT ENCRYPTED</div>
+<button id="gambit-sfx-toggle" type="button" aria-pressed="false" aria-label="Enable tactical sound effects">SFX OFF</button>
 <div id="game-state" role="status" aria-live="polite" class="visually-hidden" data-phase="boot" data-round="0">Loading game</div>
 <div id="gambit-model-state" role="status" aria-live="polite" class="visually-hidden">Loading original R34 character models</div>
 <div id="error" role="alert"></div>
