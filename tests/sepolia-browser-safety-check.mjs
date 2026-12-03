@@ -4,11 +4,13 @@ import {chromium} from 'playwright';
 // Purely negative-path browser QA. No keys, no funded wallets, no tx signing.
 const BASE='http://127.0.0.1:4173';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-async function openPanel(page){
+async function openPanel(page,mobile=false){
   await page.goto(BASE,{waitUntil:'domcontentloaded',timeout:35000});
-  await page.locator('#gambit-chain-launch').waitFor({state:'visible',timeout:25000});
+  const launcher=page.locator(mobile?'#gambit-chain-mobile-launch':'#gambit-chain-launch');
+  await launcher.waitFor({state:'visible',timeout:25000});
+  if(mobile)assert.equal(await page.locator('#gambit-chain-launch').isVisible(),false);
   assert.equal(await page.locator('#gambit-chain-dialog').isVisible(),false,'real chain controls begin closed');
-  await page.locator('#gambit-chain-launch').click();
+  if(mobile)await launcher.tap();else await launcher.click();
   assert.equal(await page.locator('#gambit-chain-dialog').isVisible(),true,'dialog opens on demand');
 }
 try {
@@ -43,7 +45,7 @@ try {
       }
     };
   });
-  await openPanel(mobile);
+  await openPanel(mobile,true);
   await mobile.locator('#gambit-chain-connect').click();
   await mobile.locator('#gambit-chain-status').filter({hasText:/requires Ethereum Sepolia/}).waitFor({timeout:12000});
   assert.equal(await mobile.evaluate(()=>window.__gambitTestSent),false,'wrong-chain wallet cannot transmit transactions');
