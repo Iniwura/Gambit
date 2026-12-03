@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const WIDTH=1440;
 const HEIGHT=810;
@@ -38,15 +38,16 @@ function setStatus(message:string){
 }
 
 export function createThreeCharacterLayer():ThreeCharacterLayer{
-  const app=document.getElementById('app');
+  const appElement=document.getElementById('app');
   const gameState=document.getElementById('game-state');
-  if(!app)throw new Error('GAMBIT app container is missing');
+  if(!appElement)throw new Error('GAMBIT app container is missing');
+  const appRoot:HTMLElement=appElement;
 
   const canvas=document.createElement('canvas');
   canvas.id='gambit-model-layer';
   canvas.setAttribute('aria-hidden','true');
   canvas.style.cssText='position:absolute;left:0;top:0;z-index:2;display:block;pointer-events:none;';
-  app.append(canvas);
+  appRoot.append(canvas);
 
   if(gameState){
     gameState.dataset.modelsReady='false';
@@ -252,9 +253,9 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
     if(gameState)gameState.dataset.modelActors='0';
   }
   function syncCanvas(){
-    const gameCanvas=Array.from(app.querySelectorAll('canvas')).find(item=>item!==canvas);
+    const gameCanvas=Array.from(appRoot.querySelectorAll('canvas')).find(item=>item!==canvas);
     if(!gameCanvas)return;
-    const appRect=app.getBoundingClientRect();
+    const appRect=appRoot.getBoundingClientRect();
     const gameRect=gameCanvas.getBoundingClientRect();
     canvas.style.left=(gameRect.left-appRect.left)+'px';
     canvas.style.top=(gameRect.top-appRect.top)+'px';
@@ -263,9 +264,9 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
   }
 
   const mutationObserver=new MutationObserver(syncCanvas);
-  mutationObserver.observe(app,{childList:true,subtree:true});
+  mutationObserver.observe(appRoot,{childList:true,subtree:true});
   const resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(syncCanvas):null;
-  resizeObserver?.observe(app);
+  resizeObserver?.observe(appRoot);
   window.addEventListener('resize',syncCanvas);
   syncCanvas();
 
