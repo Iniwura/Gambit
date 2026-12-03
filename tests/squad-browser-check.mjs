@@ -20,6 +20,10 @@ async function run(viewport){
   await page.locator('#game-state[data-models-ready="true"][data-model-actors="6"][data-weapon-anchor-actors="6"]')
     .waitFor({timeout:45000});
   const mobile=viewport.width<600;
+  const sfxToggle=page.locator('#gambit-sfx-toggle');
+  assert.equal(await sfxToggle.getAttribute('aria-pressed'),'false','SFX starts disabled');
+  await sfxToggle.click();
+  assert.equal(await sfxToggle.getAttribute('aria-pressed'),'true','SFX enables only after explicit user action');
   // Player-selected bot personality is a real gameplay option, not decoration.
   if(mobile)await page.locator('.gambit-mobile-style').nth(2).click();
   else await selectCanvas(page,923,447);
@@ -111,6 +115,9 @@ async function run(viewport){
     weaponCueStarts:Number(el.dataset.weaponCueStarts||0),
     weaponCueFailures:Number(el.dataset.weaponCueFailures||0),
     weaponCueRoles:(el.dataset.weaponCueRoles||'').split(',').filter(Boolean),
+    weaponAudioEnabled:el.dataset.weaponAudioEnabled==='true',
+    weaponAudioCueRequests:Number(el.dataset.weaponAudioCueRequests||0),
+    weaponAudioCuePlays:Number(el.dataset.weaponAudioCuePlays||0),
     timerSource:el.dataset.practiceTimerSource,
     clockPaused:el.dataset.sceneClockPaused,
     lanes:el.dataset.lastLaneOrder||'',
@@ -131,6 +138,9 @@ async function run(viewport){
     'each original role anchor must be instantiated for both factions: '+JSON.stringify(effects));
   assert.ok(effects.weaponCueStarts>=2,'settled Strike wins must trigger real weapon effects: '+JSON.stringify(effects));
   assert.equal(effects.weaponCueFailures,0,'all triggered Strike effects must find their original rig anchors: '+JSON.stringify(effects));
+  assert.equal(effects.weaponAudioEnabled,true,'audio remains explicitly enabled after opt-in');
+  assert.ok(effects.weaponAudioCueRequests>=effects.weaponCueStarts,
+    'each successful Strike effect must request its matching optional sound cue: '+JSON.stringify(effects));
   const expectedCueRoles=mobile?['guardian','striker']:['scout','striker'];
   for(const role of expectedCueRoles)assert.ok(effects.weaponCueRoles.includes(role),
     'expected bone-anchored '+role+' Strike cue: '+JSON.stringify(effects));
