@@ -213,14 +213,15 @@ export function createWeaponEffectRig(
       rig.ready = true;
     }
   } else {
-    let bladeMesh: THREE.SkinnedMesh | null = null;
+    const bladeMeshes: THREE.SkinnedMesh[] = [];
     model.traverse(object => {
       const candidate = object as THREE.SkinnedMesh;
       if (candidate.isSkinnedMesh &&
           candidate.skeleton?.bones.some(bone => bone.name === 'sword.R')) {
-        bladeMesh = candidate;
+        bladeMeshes.push(candidate);
       }
     });
+    const bladeMesh = bladeMeshes[0] ?? null;
     if (bladeMesh) {
       const tipIndices = findBladeTipVertices(model, bladeMesh);
       if (tipIndices.length >= 3) {
