@@ -1,0 +1,37 @@
+/* Functional-only greybox: final HUD/art remains frozen. */
+#gambit-arena-confidential-open{position:fixed;top:108px;right:16px;z-index:10007;min-height:42px;padding:8px 12px;border:1px solid #d5b268;background:#302a1d;color:#fff1c1;border-radius:8px;font:750 12px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+#gambit-arena-confidential-open:focus-visible,#gambit-blacksite-confidential-open:focus-visible{outline:3px solid #ffd47f;outline-offset:3px}
+#gambit-arena-confidential-mobile-open{display:none}
+#gambit-blacksite-confidential-open{position:fixed;top:59px;right:210px;z-index:10009;min-height:37px;padding:8px 12px;border:1px solid #d5b268;background:#302a1d;color:#fff1c1;border-radius:9px;font:750 12px/1.3 Inter,system-ui,sans-serif;cursor:pointer}
+#gambit-blacksite-confidential-mobile-open{display:none}
+#gambit-arena-hotseat-confidential,#gambit-blacksite-confidential{margin-top:18px;padding:12px;border:1px solid #55718c;border-radius:8px;overflow-wrap:anywhere}
+#gambit-arena-hotseat-confidential summary,#gambit-blacksite-confidential summary{cursor:pointer;font-weight:750;padding:8px 0}
+#gambit-arena-hotseat-confidential label,#gambit-blacksite-confidential label{display:block;margin:10px 0}
+#gambit-arena-hotseat-confidential input,#gambit-arena-hotseat-confidential select,#gambit-blacksite-confidential input,#gambit-blacksite-confidential select{display:block;width:100%;min-height:46px;padding:9px;color:#edf7ff;background:#15243a;border:1px solid #7397ad;border-radius:6px;font:inherit}
+#gambit-arena-hotseat-confidential button,#gambit-blacksite-confidential button{margin:5px 5px 5px 0;min-height:46px;max-width:100%;white-space:normal}
+#gambit-arena-hotseat-confidential [data-field="review"],#gambit-blacksite-confidential [data-field="review"]{padding:12px;border:1px solid #7397ad;margin-top:12px}
+#gambit-arena-hotseat-confidential [data-field="journey"]{margin:14px 0;padding:12px;border:1px solid #41657e;border-radius:8px;background:#0e1b2d}
+#gambit-arena-hotseat-confidential [data-field="journey"] ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0;margin:0;list-style:none}
+#gambit-arena-hotseat-confidential [data-field="journey"] li{padding:8px 4px;border:1px solid #36546c;border-radius:6px;text-align:center;color:#8da9bd;font:750 10px/1.2 Inter,system-ui,sans-serif;letter-spacing:.04em}
+#gambit-arena-hotseat-confidential [data-field="journey"] li[data-state="done"]{color:#b7f2d6;border-color:#4e977a;background:#12352d}
+#gambit-arena-hotseat-confidential [data-field="journey"] li[data-state="current"]{color:#fff0b5;border-color:#d4a852;background:#332a1b}
+#gambit-arena-hotseat-confidential [data-field="journey"] li[data-state="waiting"]{color:#bfeaf6;border-color:#4d9eb3;background:#123442}
+#gambit-arena-hotseat-confidential [data-field="journey-status"]{margin:10px 0 0;color:#c2d9e8;font-size:12px;line-height:1.4}
+#gambit-arena-hotseat-confidential [hidden],#gambit-blacksite-confidential [hidden]{display:none!important}
+@media(max-width:700px){#gambit-arena-hotseat-confidential [data-field="journey"] ol{grid-template-columns:repeat(5,minmax(50px,1fr));overflow-x:auto}#gambit-arena-hotseat-confidential [data-field="journey"] li{font-size:9px}}
+@media(max-width:700px){#gambit-arena-confidential-open,#gambit-blacksite-confidential-open{display:none!important}#gambit-mobile-deck button#gambit-arena-confidential-mobile-open,#gambit-mobile-deck button#gambit-blacksite-confidential-mobile-open{display:block;width:100%;min-height:46px;flex:none;color:#fff1c1;background:#302a1d;border-color:#d5b268;font-size:12px}}
+@media(min-width:701px) and (max-width:1100px){#gambit-arena-confidential-open{top:164px;right:12px}}
+
+/* Public spectator HUD: no private plans or inferred lane results. */
+.gambit-public-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.gambit-public-summary>div{min-width:0;padding:12px;border:1px solid #41657e;border-radius:8px;background:linear-gradient(150deg,#1d3449,#101d2e)}
+.gambit-public-summary dt{color:#b9d6e5;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.gambit-public-summary dd{margin:5px 0 0;color:#f4fbff;font-size:clamp(15px,2vw,23px);font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.gambit-public-note{font-size:12px;color:#bed9e6}
+#gambit-blacksite-confidential [data-field="journey"]{margin:14px 0;padding:12px;border:1px solid #41657e;border-radius:8px;background:#0e1b2d}
+#gambit-blacksite-confidential [data-field="journey"] ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0;list-style:none}
+#gambit-blacksite-confidential [data-field="journey"] li{padding:8px 3px;border:1px solid #36546c;border-radius:6px;text-align:center;color:#a9bfcc;font:750 10px/1.2 Inter,system-ui,sans-serif}
+#gambit-blacksite-confidential [data-field="journey"] li[data-state="done"]{color:#b7f2d6;border-color:#4e977a;background:#12352d}
+#gambit-blacksite-confidential [data-field="journey"] li[data-state="current"]{color:#fff0b5;border-color:#d4a852;background:#332a1b}
+#gambit-blacksite-confidential [data-field="journey"] li[data-state="waiting"]{color:#bfeaf6;border-color:#4d9eb3;background:#123442}
+@media(max-width:700px){#gambit-blacksite-confidential [data-field="journey"] ol{grid-template-columns:repeat(5,minmax(44px,1fr));overflow-x:auto}}

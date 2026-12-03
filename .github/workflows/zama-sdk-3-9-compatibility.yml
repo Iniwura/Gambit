@@ -1,0 +1,48 @@
+name: Zama SDK 3.9.0 compatibility probe
+
+on:
+  push:
+    branches: [build/verified-first-slice]
+    paths:
+      - '.github/workflows/zama-sdk-3-9-compatibility.yml'
+      - 'scripts/probe-arena-v4-sdk-3-9-readonly.mjs'
+      - 'src/arena/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    name: SDK 3.9.0 — Sepolia key verification and Arena inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked project dependencies
+        run: npm ci
+      - name: Install SDK 3.9.0 without changing the production lockfile
+        run: npm install --no-save --no-audit --no-fund --package-lock=false @zama-fhe/sdk@3.9.0
+      - name: Confirm isolated SDK version
+        run: |
+          npm ls @zama-fhe/sdk @fhevm/sdk
+          git diff --exit-code -- package-lock.json
+      - name: Compile exact Arena V4 fixture for deterministic tests
+        run: |
+          npm --prefix fhe install --no-audit --no-fund
+          npm --prefix fhe run compile
+      - name: Run deterministic suite against SDK 3.9.0
+        run: node --test tests/*.test.mjs
+      - name: Typecheck and build against SDK 3.9.0
+        run: |
+          npm run typecheck
+          npm run build
+      - name: Verify Sepolia KMSGeneration and unsigned Arena input flow
+        run: node scripts/probe-arena-v4-sdk-3-9-readonly.mjs
