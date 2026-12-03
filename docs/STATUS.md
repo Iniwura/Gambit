@@ -1,3 +1,11 @@
+## Arena character and combat presentation — 3 December 2026
+
+The isolated design branch now gives the six arena fighters clearer role silhouettes and powered suit details: Scout telemetry fins, Guardian shield crest and reinforced belt, Striker chevron armor and energy-blade mount, segmented hip guards, visor glint and chest-core lighting. Cosmetic idle pulses respect `prefers-reduced-motion` and do not animate actor position.
+
+Local-practice lane outcomes now use distinct bounded Scout/Guardian/Striker approach, timing, recoil and impact profiles. Draws produce a symmetric inward clash with no winner. The browser suite captures a dedicated desktop fighter-lineup frame and asserts that the resolved lane selected a valid choreography. Round reset is delayed until after the longest final-lane animation to avoid overlapping movement tweens.
+
+All choreography is local-practice presentation only; no rules, scores, private tactics, FHE state, wallet behavior, contracts, rewards or authenticated onchain output changed. Awaiting full build/browser CI and visual inspection. These are still procedural placeholder assets, not final hand-painted art or human playtest approval.
+
 # GAMBIT — verified engineering status
 
 ## Isolated visual development — 3 December 2026

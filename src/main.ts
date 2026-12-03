@@ -10,6 +10,7 @@ import {mountArenaHotseatLab} from './arena/hotseat-ui';
 import {buildPracticeDebrief} from './tactical-report.mjs';
 import {renderReactorDeck} from './visual/arena';
 import {makeFighter} from './visual/characters';
+import {combatChoreography} from './visual/combat-choreography.mjs';
 import type {SquadResult,FighterPlan} from './chain/squad-sepolia';
 
 /**
@@ -22,6 +23,10 @@ import type {SquadResult,FighterPlan} from './chain/squad-sepolia';
 const W=1440,H=810;
 const C={cyan:0x58e4f3,pink:0xfa69ae,gold:0xffcb62,white:'#eff8ff'};
 const SPAWN_POSITIONS=[{x:288,y:299},{x:244,y:407},{x:303,y:515},{x:1138,y:299},{x:1181,y:407},{x:1120,y:515}];
+function prefersReducedMotion(){
+  return typeof window!=='undefined'&&typeof window.matchMedia==='function'&&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 type Field='base'|'trigger'|'response';
 type PracticeStyle='steady'|'reactive'|'volatile';
 type Plan={base:number,trigger:number,response:number};
@@ -94,6 +99,7 @@ class GambitArena extends Phaser.Scene {
       delete gameplayState.dataset.lastLaneCount;
       delete gameplayState.dataset.roleEffectStarts;
       delete gameplayState.dataset.lastRoleEffects;
+      delete gameplayState.dataset.lastCombatChoreography;
       delete gameplayState.dataset.activeLane;
       delete gameplayState.dataset.lastLaneOrder;
       delete gameplayState.dataset.enemyFormation;
@@ -379,19 +385,43 @@ class GambitArena extends Phaser.Scene {
     if(stateEl)stateEl.dataset.roleEffectStarts=String(
       Number(stateEl.dataset.roleEffectStarts||'0')+1
     );
-    const index=outcome===2?defenderIndex:challengerIndex;
+    const actorIndex=outcome===2?defenderIndex+3:challengerIndex;
+    const role=actorIndex%3;
+    const choreography=combatChoreography(role,outcome);
+    if(!choreography)return;
+    if(stateEl)stateEl.dataset.lastCombatChoreography=choreography.kind;
+    // This is a local-practice presentation only. Never reconstruct lane-level
+    // information from the encrypted online encounter.
+    if(prefersReducedMotion())return;
     const tint=outcome===1?C.cyan:outcome===2?C.pink:C.gold;
-    const winnerX=outcome===1?585:outcome===2?855:720;
     const effectDepth=1850;
 
-    // Outcome halo: a consistent visual language for all fighter classes.
+    if(outcome===0){
+      // A draw has no winner: both units move inward by the same amount.
+      const challenger=this.actors[challengerIndex].shell;
+      const defender=this.actors[defenderIndex+3].shell;
+      const ripple=this.add.ellipse(720,y,104,58,C.gold,.045).setDepth(effectDepth);
+      ripple.setStrokeStyle(4,C.gold,.88);
+      this.tweens.add({targets:ripple,scaleX:1.85,scaleY:1.45,alpha:0,
+        duration:480,ease:'Sine.easeOut',onComplete:()=>ripple.destroy()});
+      this.tweens.add({targets:challenger,x:challenger.x+choreography.advance,
+        scaleX:1.02,duration:choreography.duration,yoyo:true,hold:45,
+        ease:'Sine.easeOut'});
+      this.tweens.add({targets:defender,x:defender.x-choreography.advance,
+        scaleX:1.02,duration:choreography.duration,yoyo:true,hold:45,
+        ease:'Sine.easeOut'});
+      return;
+    }
+
+    const index=role;
+    const winnerX=outcome===1?585:855;
     const halo=this.add.circle(winnerX,y,20,tint,.07).setDepth(effectDepth);
     halo.setStrokeStyle(5,tint,.95);
     this.tweens.add({targets:halo,scale:3.9,alpha:0,duration:730,ease:'Sine.easeOut',
       onComplete:()=>halo.destroy()});
 
     if(index===0){
-      // SCOUT: radar acquisition and marked vulnerability.
+      // SCOUT: fast radar acquisition and a precise forward dash.
       for(let ring=0;ring<3;ring++){
         const scan=this.add.circle(winnerX,y,18+ring*11,tint,.015).setDepth(effectDepth);
         scan.setStrokeStyle(2.5,tint,.85);
@@ -403,7 +433,7 @@ class GambitArena extends Phaser.Scene {
       this.tweens.add({targets:marker,scale:0,alpha:0,delay:250,duration:400,
         onComplete:()=>marker.destroy()});
     }else if(index===1){
-      // GUARDIAN: defensive barrier and a brief impact ripple.
+      // GUARDIAN: defensive barrier and a measured, planted advance.
       const barrier=this.add.ellipse(winnerX,y-6,98,127,tint,.08).setDepth(effectDepth);
       barrier.setStrokeStyle(5,tint,.96);
       const core=this.add.ellipse(winnerX,y-6,70,102,0xffffff,.035).setDepth(effectDepth);
@@ -411,7 +441,7 @@ class GambitArena extends Phaser.Scene {
       this.tweens.add({targets:[barrier,core],scaleX:1.36,scaleY:1.13,alpha:0,
         duration:800,ease:'Sine.easeOut',onComplete:()=>{barrier.destroy();core.destroy();}});
     }else{
-      // STRIKER: three staggered energy slashes across the clash point.
+      // STRIKER: three staggered energy slashes and the longest lunge.
       for(let slash=0;slash<3;slash++){
         const blade=this.add.rectangle(700+slash*20,y-20+slash*19,120,8,tint,.9)
           .setDepth(effectDepth+1).setRotation(-.60);
@@ -421,19 +451,37 @@ class GambitArena extends Phaser.Scene {
       }
     }
 
-    if(outcome!==0){
-      // Keep this response tied ONLY to a visible LOCAL PRACTICE lane win:
-      // winner presses forward; loser recoils. Both return before next round.
-      const actor=this.actors[outcome===2?defenderIndex+3:challengerIndex].shell;
-      const loser=this.actors[outcome===1?defenderIndex+3:challengerIndex].shell;
-      this.tweens.add({targets:actor,scaleX:1.09,scaleY:1.09,
-        duration:145,yoyo:true,hold:75,ease:'Sine.easeOut'});
-      this.tweens.add({targets:loser,
-        x:loser.x+(outcome===1?26:-26),
-        angle:outcome===1?7:-7,
-        alpha:.66,duration:135,yoyo:true,hold:130,ease:'Sine.easeOut',
-        onComplete:()=>loser.setAngle(0)});
+    const actor=this.actors[actorIndex].shell;
+    const loserIndex=outcome===1?defenderIndex+3:challengerIndex;
+    const loser=this.actors[loserIndex].shell;
+    const attackDirection=actor.x<720?1:-1;
+    const recoilDirection=loser.x<720?-1:1;
+    const windup=this.add.ellipse(actor.x-attackDirection*13,y,58,82,tint,.025)
+      .setDepth(effectDepth-1).setStrokeStyle(2,tint,.72);
+    this.tweens.add({targets:windup,scaleX:1.65,alpha:0,
+      duration:choreography.duration+80,ease:'Quad.easeOut',
+      onComplete:()=>windup.destroy()});
+    for(let streak=0;streak<2;streak++){
+      const trail=this.add.rectangle(
+        actor.x-attackDirection*(14+streak*9),y-15+streak*30,
+        34,3,tint,.68
+      ).setDepth(effectDepth+1).setRotation(attackDirection*.06);
+      this.tweens.add({targets:trail,x:trail.x-attackDirection*22,
+        scaleX:.4,alpha:0,delay:streak*28,
+        duration:choreography.duration+45,ease:'Quad.easeOut',
+        onComplete:()=>trail.destroy()});
     }
+    this.tweens.add({targets:actor,
+      x:actor.x+attackDirection*choreography.advance,
+      scaleX:choreography.scale,scaleY:choreography.scale,
+      angle:attackDirection*choreography.tilt,
+      duration:choreography.duration,yoyo:true,hold:75,ease:'Quad.easeOut',
+      onComplete:()=>actor.setAngle(0)});
+    this.tweens.add({targets:loser,
+      x:loser.x+recoilDirection*choreography.recoil,
+      angle:recoilDirection*(choreography.tilt+2),alpha:.66,
+      duration:choreography.duration,yoyo:true,hold:90,ease:'Quad.easeOut',
+      onComplete:()=>loser.setAngle(0).setAlpha(1)});
   }
 
   private selectPracticeStyle(style:PracticeStyle){
@@ -630,7 +678,9 @@ class GambitArena extends Phaser.Scene {
         }
       });
     }
-    this.time.delayedCall(2000,()=>{
+    // The third lane starts at 1610ms. Wait for the longest role-specific
+    // approach/recoil animation before returning fighters to formation.
+    this.time.delayedCall(2220,()=>{
       if(this.watchingVerifiedDuel)return;
       for(let i=0;i<this.actors.length;i++){
         const unit=this.actors[i];

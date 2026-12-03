@@ -67,6 +67,35 @@ export function makeFighter(scene:Phaser.Scene,index:number,x:number,y:number){
     g.fillStyle(0xeaf8ff,.58).fillCircle(0,6,3);
   }
 
+  // Role-specific armor language remains readable by silhouette, not color alone.
+  if(role===0){
+    // Scout telemetry fins and a compact forward sensor.
+    g.lineStyle(2,palette.edge,.8).lineBetween(-28,-22,-43,-30);
+    g.lineStyle(2,palette.edge,.8).lineBetween(28,-22,43,-30);
+    g.fillStyle(palette.glass,.85).fillCircle(43,-30,3);
+  }else if(role===1){
+    // Guardian's shield-shaped chest crest and reinforced belt.
+    g.fillStyle(palette.edge,.78).fillTriangle(-10,13,10,13,0,25);
+    g.lineStyle(2,0xffedc2,.82).lineBetween(0,14,0,22);
+    g.fillStyle(0x0a1a2a,1).fillRoundedRect(-25,27,50,10,4);
+    g.lineStyle(2,palette.edge,.58).lineBetween(-19,32,19,32);
+  }else{
+    // Striker's chevron armor and exposed energy blade mount.
+    g.lineStyle(3,palette.edge,.84).lineBetween(-17,18,0,27);
+    g.lineStyle(3,palette.edge,.84).lineBetween(0,27,17,18);
+    g.fillStyle(palette.glass,.92).fillTriangle(35,-2,49,-13,45,12);
+    g.lineStyle(2,palette.edge,.85).lineBetween(42,-7,53,-19);
+  }
+
+  // Segmented hip guards and knee plates add readable body construction.
+  for(const sign of [-1,1]){
+    const px=sign<0?-25:9;
+    g.fillStyle(palette.shadow,.96).fillRoundedRect(px,20,16,19,5);
+    g.fillStyle(palette.outer,1).fillRoundedRect(px+2,22,12,14,4);
+    g.lineStyle(1.5,palette.edge,.62).strokeRoundedRect(px+2,22,12,14,4);
+    g.fillStyle(palette.edge,.62).fillRoundedRect(px+4,32,8,2,1);
+  }
+
   // Arms, elbow bearings and wrist tools.
   for(const sign of [-1,1]){
     const px=sign<0?-36:22;
@@ -89,15 +118,27 @@ export function makeFighter(scene:Phaser.Scene,index:number,x:number,y:number){
   }
 
   const light=scene.add.circle(0,-36,3,palette.edge,.80);
+  const visorGlint=scene.add.rectangle(-10,-35,16,3,0xffffff,.66);
+  const chestLight=scene.add.circle(0,7,2.5,palette.edge,.88);
   const tag=scene.add.text(0,65,ROLES[role],{
     fontFamily:'Arial, sans-serif',fontStyle:'bold',fontSize:'13px',
     color:enemy?'#ffb6db':'#b0f6ff',letterSpacing:1.7,
     stroke:'#04101c',strokeThickness:3
   }).setOrigin(.5);
-  group.add([shadow,ground,g,light,tag]);
-  // Idle light breathes without conflicting with combat movement tweens.
-  scene.tweens.add({targets:light,alpha:.2,duration:950+role*170,
-    yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+  group.add([shadow,ground,g,light,visorGlint,chestLight,tag]);
+  // Small emissive details give the suit a powered, inhabited presence.
+  // Respect reduced-motion preferences and never animate actor x/y while the
+  // battle scene owns those coordinates for formation and combat choreography.
+  const reducedMotion=typeof window!=='undefined'&&typeof window.matchMedia==='function'&&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!reducedMotion){
+    scene.tweens.add({targets:light,alpha:.2,duration:950+role*170,
+      yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+    scene.tweens.add({targets:visorGlint,x:8,alpha:.18,duration:1700+role*230,
+      yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+    scene.tweens.add({targets:chestLight,scale:1.55,alpha:.35,duration:780+role*150,
+      yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
+  }
   group.setSize(96,134);
   if(!enemy)group.setInteractive(new Phaser.Geom.Rectangle(-48,-70,96,134),Phaser.Geom.Rectangle.Contains);
   return group;

@@ -35,6 +35,13 @@ async function runCase(label,viewport){
   // Capture the actual playable frame, without intro or result overlays.
   // A green CI run does not establish art quality; reviewers need this image.
   await page.screenshot({path:'browser-evidence/'+label+'-arena-ready.png'});
+  if(viewport.width>600){
+    const box=await canvas.boundingBox();
+    await page.screenshot({path:'browser-evidence/desktop-fighter-lineup.png',clip:{
+      x:Math.round(box.x+box.width*.12),y:Math.round(box.y+box.height*.22),
+      width:Math.round(box.width*.76),height:Math.round(box.height*.56)
+    }});
+  }
   for(let turn=0;turn<5;turn++){
     const phase=await page.locator('#game-state').getAttribute('data-phase');
     if(phase==='finished')break;
@@ -63,7 +70,12 @@ async function runCase(label,viewport){
       await page.screenshot({path:'browser-evidence/'+label+'-stalled-round-'+turn+'.png'});
       throw error;
     }
-    if(turn===0)await page.screenshot({path:'browser-evidence/'+label+'-after-first-round.png'});
+    if(turn===0){
+      assert.ok(['scout','guardian','striker','draw'].includes(
+        await page.locator('#game-state').getAttribute('data-last-combat-choreography')
+      ),'resolved local lane must select an explicit role choreography');
+      await page.screenshot({path:'browser-evidence/'+label+'-after-first-round.png');
+    }
   }
   const phase=await page.locator('#game-state').getAttribute('data-phase');
   assert.equal(phase,'finished','match should complete within 5 rounds');
