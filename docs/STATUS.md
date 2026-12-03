@@ -1,8 +1,12 @@
 # GAMBIT — verified engineering status
 
-## Active presentation continuation — 2 December 2026
+## Active presentation continuation — 3 December 2026
 
-Baseline `e75413c` quality CI [46763049431](https://github.com/Iniwura/Gambit/actions/runs/46763049431) passed all four jobs. Separate functional evidence workflow [46763036505](https://github.com/Iniwura/Gambit/actions/runs/46763036505) failed on the live Commander history verification step; unresolved, not a global pass. SDK 3.9 compatibility probe cancelled. New local practice audiovisual pass: original role-specific armor detail, bounded combat particles, neutral draw feedback, opt-in procedural sound effects for lock/role impact/reactor/final result, reduced-motion alternatives to character recoil and screen shake, and browser impact evidence capture. No new asset license dependency. No rules, onchain state, signing or rewards modified. Visual inspection and exact-head CI pending. Not final art or human accessibility approval.
+Baseline audiovisual commit `78f88dd`: exact-head quality CI [46904130621](https://github.com/Iniwura/Gambit/actions/runs/46904130621) passed all four jobs, including desktop/mobile browser gameplay, Phaser typecheck/build, deterministic rules, and FHEVM compile. Separate public deployment preflight and architecture contracts passed. SDK 3.9 compatibility probe was cancelled and is not counted as a pass. Earlier live Commander history evidence remains unresolved because the RPC provider returned a pruned-history error; do not treat that failure as a game-code regression or claim live Commander verification.
+
+New combat choreography continuation: Scout, Guardian, and Striker now have distinct approach distance, timing, recoil, and impact motion; draws use symmetric centerline movement with no winner; bounded windup and motion streaks reinforce the selected role. A browser assertion checks the role choreography selected by the actual resolved local-practice lane. Reduced-motion path remains stationary. No rules, scores, private tactics, FHE state, wallet behavior, contracts, or rewards changed. Exact-head CI pending. Not final art or human playtest approval.
+
+## Handoff
 
 ## Handoff
 A complete project transfer pack is maintained in [HANDOFF/README.md](../HANDOFF/README.md). It covers current status, architecture, design references, asset provenance, agent/toolchain setup, safe environment setup and next acceptance gates. The handoff is a snapshot; re-check current CI/branch state before relying on it.

@@ -55,6 +55,9 @@ async function runCase(label,viewport){
     await page.locator('#game-state[data-phase="resolving"]').waitFor({state:"attached",timeout:5000});
     if(turn===0){
       await page.locator('#game-state[data-active-lane="1"]').waitFor({state:'attached',timeout:15000});
+      assert.ok(['scout','guardian','striker','draw'].includes(
+        await page.locator('#game-state').getAttribute('data-last-combat-choreography')
+      ),'first resolved lane must select a bounded role-specific choreography');
       await page.screenshot({path:'browser-evidence/'+label+'-first-impact.png'});
     }
     try{

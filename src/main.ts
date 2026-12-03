@@ -15,6 +15,7 @@ import {renderReactorDeck} from './visual/arena';
 import {makeFighter} from './visual/characters';
 import {mountPracticeAudio,playPracticeCue,reducedMotion} from './visual/practice-audio';
 import {practiceImpactCue} from './visual/practice-cues.mjs';
+import {combatChoreography} from './visual/combat-choreography.mjs';
 import type {SquadResult,FighterPlan} from './chain/squad-sepolia';
 
 /**
@@ -100,6 +101,7 @@ class GambitArena extends Phaser.Scene {
       delete gameplayState.dataset.lastLaneCount;
       delete gameplayState.dataset.roleEffectStarts;
       delete gameplayState.dataset.lastRoleEffects;
+      delete gameplayState.dataset.lastCombatChoreography;
       delete gameplayState.dataset.activeLane;
       delete gameplayState.dataset.lastLaneOrder;
       delete gameplayState.dataset.enemyFormation;
@@ -390,6 +392,9 @@ class GambitArena extends Phaser.Scene {
     const winnerX=outcome===1?585:outcome===2?855:720;
     const effectDepth=1850;
     const cue=practiceImpactCue(index,outcome);
+    const choreography=combatChoreography(index,outcome);
+    if(!choreography)return;
+    if(stateEl)stateEl.dataset.lastCombatChoreography=choreography.kind;
     if(cue)playPracticeCue(cue);
     // Reduced motion keeps the exact same round timing and textual outcome,
     // but uses stationary, low-intensity feedback rather than recoil/flashes.
@@ -407,6 +412,24 @@ class GambitArena extends Phaser.Scene {
       this.tweens.add({targets:particle,x:winnerX+Math.cos(theta)*reach,
         y:y-7+Math.sin(theta)*reach,alpha:0,duration:330+i%3*55,
         ease:'Quad.easeOut',onComplete:()=>particle.destroy()});
+    }
+
+    if(outcome===0){
+      // A draw is a simultaneous, symmetric clash: neither side advances the
+      // reactor. Both fighters meet the centerline and rebound equally.
+      const challenger=this.actors[challengerIndex].shell;
+      const defender=this.actors[defenderIndex+3].shell;
+      const ripple=this.add.ellipse(720,y,104,58,tint,.045).setDepth(effectDepth)
+        .setStrokeStyle(4,tint,.82);
+      this.tweens.add({targets:ripple,scaleX:1.85,scaleY:1.45,alpha:0,
+        duration:430,ease:'Sine.easeOut',onComplete:()=>ripple.destroy()});
+      this.tweens.add({targets:challenger,x:challenger.x+choreography.advance,
+        scaleX:1.02,duration:choreography.duration,yoyo:true,hold:45,
+        ease:'Sine.easeOut'});
+      this.tweens.add({targets:defender,x:defender.x-choreography.advance,
+        scaleX:1.02,duration:choreography.duration,yoyo:true,hold:45,
+        ease:'Sine.easeOut'});
+      return;
     }
 
     // Outcome halo: a consistent visual language for all fighter classes.
@@ -446,19 +469,40 @@ class GambitArena extends Phaser.Scene {
       }
     }
 
-    if(outcome!==0){
-      // Keep this response tied ONLY to a visible LOCAL PRACTICE lane win:
-      // winner presses forward; loser recoils. Both return before next round.
-      const actor=this.actors[outcome===2?defenderIndex+3:challengerIndex].shell;
-      const loser=this.actors[outcome===1?defenderIndex+3:challengerIndex].shell;
-      this.tweens.add({targets:actor,scaleX:1.09,scaleY:1.09,
-        duration:145,yoyo:true,hold:75,ease:'Sine.easeOut'});
-      this.tweens.add({targets:loser,
-        x:loser.x+(outcome===1?26:-26),
-        angle:outcome===1?7:-7,
-        alpha:.66,duration:135,yoyo:true,hold:130,ease:'Sine.easeOut',
-        onComplete:()=>loser.setAngle(0)});
+    // Role-specific action: Scout darts, Guardian braces, Striker commits.
+    // The choreography is selected from the already-resolved LOCAL PRACTICE
+    // role/outcome pair. It never reconstructs a private onchain action.
+    const actor=this.actors[outcome===2?defenderIndex+3:challengerIndex].shell;
+    const loser=this.actors[outcome===1?defenderIndex+3:challengerIndex].shell;
+    const attackDirection=actor.x<720?1:-1;
+    const recoilDirection=loser.x<720?-1:1;
+    const windup=this.add.ellipse(actor.x-attackDirection*14,y,58,82,tint,.025)
+      .setDepth(effectDepth-1).setStrokeStyle(2,tint,.72);
+    this.tweens.add({targets:windup,scaleX:1.65,alpha:0,
+      duration:choreography.duration+80,ease:'Quad.easeOut',
+      onComplete:()=>windup.destroy()});
+    for(let streak=0;streak<3;streak++){
+      const trail=this.add.rectangle(
+        actor.x-attackDirection*(12+streak*12),y-20+streak*20,
+        38,3,tint,.72
+      ).setDepth(effectDepth+1).setRotation(attackDirection*.08);
+      this.tweens.add({targets:trail,
+        x:trail.x+attackDirection*(choreography.advance+28),
+        scaleX:.35,alpha:0,delay:streak*28,
+        duration:choreography.duration+65,ease:'Quad.easeOut',
+        onComplete:()=>trail.destroy()});
     }
+    this.tweens.add({targets:actor,
+      x:actor.x+attackDirection*choreography.advance,
+      scaleX:choreography.scale,scaleY:choreography.scale,
+      angle:attackDirection*choreography.tilt,
+      duration:choreography.duration,yoyo:true,hold:70,ease:'Quad.easeOut',
+      onComplete:()=>actor.setAngle(0)});
+    this.tweens.add({targets:loser,
+      x:loser.x+recoilDirection*choreography.recoil,
+      angle:recoilDirection*(choreography.tilt+2),alpha:.66,
+      duration:choreography.duration,yoyo:true,hold:90,ease:'Quad.easeOut',
+      onComplete:()=>loser.setAngle(0).setAlpha(1)});
   }
 
   private selectPracticeStyle(style:PracticeStyle){
