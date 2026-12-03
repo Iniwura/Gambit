@@ -18,6 +18,9 @@ async function runCase(label,viewport){
   await canvas.waitFor({state:'visible'});
   await page.locator('#game-state[data-phase="intro"]').waitFor({state:"attached",timeout:15000});
   await page.locator('#game-state[data-models-ready="true"][data-model-actors="6"][data-weapon-anchor-actors="6"]').waitFor({state:'attached',timeout:45000});
+  const sfxToggle=page.locator('#gambit-sfx-toggle');
+  assert.equal(await sfxToggle.isVisible(),true,'explicit SFX control must be visible');
+  assert.equal(await sfxToggle.getAttribute('aria-pressed'),'false','SFX must be opt-in by default');
   const weaponAnchors=await page.locator('#game-state').evaluate(el=>({
     total:Number(el.dataset.weaponAnchorActors||0),
     scout:Number(el.dataset.weaponScoutActors||0),
