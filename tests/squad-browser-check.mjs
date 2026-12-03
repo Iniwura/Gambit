@@ -23,11 +23,18 @@ async function run(viewport){
     total:Number(el.dataset.weaponAnchorActors||0),
     scout:Number(el.dataset.weaponScoutActors||0),
     guardian:Number(el.dataset.weaponGuardianActors||0),
-    striker:Number(el.dataset.weaponStrikerActors||0)
+    striker:Number(el.dataset.weaponStrikerActors||0),
+    rigActors:Number(el.dataset.weaponAnchorRigActors||0),
+    publishCount:Number(el.dataset.weaponAnchorPublishCount||0),
+    failures:el.dataset.weaponAnchorFailures||''
   }));
   console.log('GAMBIT_SQUAD_WEAPON_ANCHORS',JSON.stringify(anchorReadiness));
-  assert.deepEqual(anchorReadiness,{total:6,scout:2,guardian:2,striker:2},
-    'both factions must have all original role-specific weapon anchors');
+  assert.deepEqual({total:anchorReadiness.total,scout:anchorReadiness.scout,guardian:anchorReadiness.guardian,striker:anchorReadiness.striker},
+    {total:6,scout:2,guardian:2,striker:2},
+    'both factions must have all original role-specific weapon anchors: '+JSON.stringify(anchorReadiness));
+  assert.equal(anchorReadiness.rigActors,6,'all six local actor clones must construct weapon rigs: '+JSON.stringify(anchorReadiness));
+  assert.ok(anchorReadiness.publishCount>=6,'all six rig readiness results must be published: '+JSON.stringify(anchorReadiness));
+  assert.equal(anchorReadiness.failures,'','no original rig anchor may be missing: '+JSON.stringify(anchorReadiness));
   const mobile=viewport.width<600;
   const sfxToggle=page.locator('#gambit-sfx-toggle');
   assert.equal(await sfxToggle.getAttribute('aria-pressed'),'false','SFX starts disabled');
