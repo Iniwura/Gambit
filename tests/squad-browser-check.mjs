@@ -17,6 +17,8 @@ async function run(viewport){
   const response=await page.goto(root,{waitUntil:'networkidle',timeout:35000});
   assert.equal(response.status(),200);
   await page.locator('#game-state[data-phase="intro"]').waitFor({timeout:15000});
+  await page.locator('#game-state[data-models-ready="true"][data-model-actors="6"][data-weapon-anchor-actors="6"]')
+    .waitFor({timeout:45000});
   const mobile=viewport.width<600;
   // Player-selected bot personality is a real gameplay option, not decoration.
   if(mobile)await page.locator('.gambit-mobile-style').nth(2).click();
