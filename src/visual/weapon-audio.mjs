@@ -99,7 +99,7 @@ export function createWeaponAudio() {
   function play(role) {
     if (!enabled || !context || !effectsGain) return false;
     if (context.state !== 'running') {
-      if (context.state === 'suspended') void context.resume();
+      if (context.state === 'suspended') void context.resume().catch(() => {});
       return false;
     }
     const samples = synthesizeWeaponCue(role, context.sampleRate);
@@ -133,7 +133,7 @@ export function createWeaponAudio() {
       stopActive();
       if (context.state === 'running') void context.suspend().catch(() => {});
     } else if (context.state === 'suspended') {
-      void context.resume();
+      void context.resume().catch(() => {});
     }
   }
 
