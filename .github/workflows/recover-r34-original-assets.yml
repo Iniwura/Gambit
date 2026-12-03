@@ -5,7 +5,7 @@ on:
     paths:
       - ".asset-recovery/R34.request"
 permissions:
-  contents: read
+  contents: write
 jobs:
   recover:
     runs-on: ubuntu-latest
@@ -80,6 +80,43 @@ jobs:
           (root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
           print(json.dumps(manifest, indent=2))
           PY
+      - name: Check out the isolated visual-development PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: design/reactor-environment-pass
+          path: target
+          token: \${{ secrets.GITHUB_TOKEN }}
+      - name: Import authenticated originals into draft PR #13
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p target/public/models
+          cp recovered/R34/aether-02.glb target/public/models/aether-02.glb
+          cp recovered/R34/vanguard-07.glb target/public/models/vanguard-07.glb
+          cp recovered/R34/ronin-04.glb target/public/models/ronin-04.glb
+          cp recovered/R34/ASSET-LICENSE.md target/public/models/ASSET-LICENSE.md
+          cp recovered/R34/CC0-1.0.txt target/public/models/CC0-1.0.txt
+          cp recovered/R34/manifest.json target/public/models/R34-MANIFEST.json
+          cat > target/public/models/README.md <<'EOF'
+          # GAMBIT original R34 character models
+
+          These are the exact, unmodified AETHER / 02, VANGUARD / 07 and RONIN / 04 GLB binaries authenticated against the Git blob identities recorded in the R34 provenance review.
+
+          Source: https://github.com/RamonLinares/atlas-09/tree/1b8fb9d54160215c071c5a29a49b1c36dc01f0df/public/models
+
+          The creator dedicates rights held by them under CC0 1.0. This does not grant unrelated third-party rights, trademarks or patents. R34 specifically requires further differentiation and rights review of VANGUARD's recognizable classic-robot silhouette before release.
+
+          No geometry, rig, texture or animation data has been modified. The complete R34/R35/R36 source archives and standalone builds are not represented as recovered by this model-only import.
+          EOF
+          git -C target config user.name "github-actions[bot]"
+          git -C target config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C target add public/models
+          if git -C target diff --cached --quiet; then
+            echo "Original models are already present; no import commit required."
+            exit 0
+          fi
+          git -C target commit -m "assets: restore authenticated R34 original character models"
+          git -C target push origin HEAD:refs/heads/design/reactor-environment-pass
       - name: Upload authenticated original-art package
         uses: actions/upload-artifact@v4
         with:
