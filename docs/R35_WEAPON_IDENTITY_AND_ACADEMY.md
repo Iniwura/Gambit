@@ -18,10 +18,10 @@ Source/asset bytes are conversation artifacts, not committed by this documentati
 The R35 ZIP identified above was not present in the connected Library, prior conversation attachments or GitHub branches during this continuation. The following is a new implementation against the exact R34 GLBs in this branch; it is not represented as a byte-for-byte restoration of the missing archive.
 
 Implemented in the current draft:
-- `src/visual/weapon-effects.ts`: Scout pulses attach to the original `hand.L` and `hand.R` bones; Guardian flash and tracer attach to the original `Muzzle_Rifle` marker under `rifle.R`; Striker samples the original `sword.R)-weighted blade tip through `SkinnedMesh.getVertexPosition` and bind-matrix skinning.
+- `src/visual/weapon-effects.ts`: Scout pulses attach to the original `hand.L` and `hand.R` bones; Guardian flash and tracer attach to the original `Muzzle_Rifle` marker under `rifle.R`; Striker samples the original `sword.R`-weighted blade tip through `SkinnedMesh.getVertexPosition` and bind-matrix skinning.
 - Striker trail capacity is fixed at 12 temporal samples and 66 ribbon vertices. Vertex alpha fades along the trail and with cue age. Effects are hidden and buffers cleared after each cue.
 - `src/main.ts` passes the settled local-practice action pair into presentation. The bone effect fires only for the winning fighter's own `STRIKE`; draws do not select a winner and do not fire a weapon cue. Existing Guard/Flank treatment remains. The online verified path is not connected to this local-only effect.
-- `tests/r34-model-integrity.test.mjs` verifies the original Scout, Guardian and Striker bone anchors and weighted Striker blade vertices. Browser checks now require six effect rigs and exercise real Strike wins for multiple roles on desktop and mobile.
+- `tests/r34-model-integrity.test.mjs` verifies the original Scout, Guardian and Striker bone anchors and weighted Striker blade vertices. Browser checks now require six effect rigs and are configured to exercise real Strike wins for multiple roles on desktop and mobile; execution is pending.
 
 Not yet complete:
 - The three original R35 synthetic audio cues and their audio-control/visibility behavior have not been restored. The separate R09 audio ZIP is also not available in the connected Library or GitHub.
