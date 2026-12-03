@@ -117,7 +117,7 @@ jobs:
           EOF
           git -C target config user.name "github-actions[bot]"
           git -C target config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C target add public/models
+          git -C target add public/models package.json package-lock.json
           if git -C target diff --cached --quiet; then
             echo "Original models are already present; no import commit required."
             exit 0
