@@ -85,3 +85,10 @@ A reproducible browser case with a draw outcome left local practice in RESOLVING
 ## Portrait viewport zoom refinement — 3 December 2026
 
 The 1080×700 portrait frame retained every fighter but still left the teams visually small. The portrait camera now uses a 900×700 logical view (world x=270..1170), while fighter spawn x-coordinates are compressed 15% toward the reactor so all six models retain safe edge margins. Team headings and the GAMBIT masthead move inward. The portrait stage follows the 900:700 ratio; the desktop 1440×810 composition is unchanged. Mobile rematch now uses its actual DOM rematch control rather than a desktop-canvas coordinate. Browser evidence must confirm the full team silhouettes and controls at 390px.
+
+
+## R35 weapon-effect reimplementation — 3 December 2026
+
+The current PR #13 draft now has a dedicated Three.js weapon-effect layer driven only by settled local-practice outcomes. Scout hand pulses and Guardian muzzle/tracer effects use named original rig anchors. Striker's ribbon is sampled from sword-weighted skinned blade vertices, with a fixed 12-sample/66-vertex buffer and fading alpha. Only a winning fighter's own STRIKE activates the new weapon effect; draws do not invent a winner, Guard/Flank retain their previous treatment, and encrypted online results are not used to reconstruct lane-level action.
+
+The R34 integrity test now checks the bone anchors and weighted blade geometry. The desktop/mobile browser tests require two rigs per role and exercise real Strike wins. This is a new source implementation against the exact R34 model binaries; the separate R35 archive and its original audio assets have not been recovered. R35 audio cues, Strike illustrations in review/results/operator dossiers, a separate two-rig Academy mount, human visual acceptance and physical-device performance remain open. CI is pending; this entry does not approve the art or PR for production.
