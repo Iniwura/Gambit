@@ -28,7 +28,8 @@ async function runCase(label,viewport){
     striker:Number(el.dataset.weaponStrikerActors||0),
     rigActors:Number(el.dataset.weaponAnchorRigActors||0),
     publishCount:Number(el.dataset.weaponAnchorPublishCount||0),
-    failures:el.dataset.weaponAnchorFailures||''
+    failures:el.dataset.weaponAnchorFailures||'',
+    sceneInventory:el.dataset.modelSceneInventory||''
   }));
   console.log('GAMBIT_WEAPON_ANCHORS',JSON.stringify(weaponAnchors));
   assert.deepEqual({total:weaponAnchors.total,scout:weaponAnchors.scout,guardian:weaponAnchors.guardian,striker:weaponAnchors.striker},
