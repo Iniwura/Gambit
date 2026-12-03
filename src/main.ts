@@ -707,7 +707,9 @@ class GambitArena extends Phaser.Scene {
         }
       });
     }
-    this.time.delayedCall(2000,()=>{
+    // The final lane starts at 1610ms; allow the longest role action
+    // (560ms including yoyo/hold) to finish before the squad reset.
+    this.time.delayedCall(2220,()=>{
       if(this.watchingVerifiedDuel)return;
       for(let i=0;i<this.actors.length;i++){
         const unit=this.actors[i];
