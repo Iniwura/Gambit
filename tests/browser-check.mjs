@@ -188,9 +188,18 @@ async function checkTabletLauncherLayout(){
     assert.ok(layout.buttons.length>=5,'tablet toolbar must expose every configured desktop launcher');
     assert.ok(layout.buttons.every(b=>Math.abs(b.top-layout.buttons[0].top)<1),
       'tablet launchers must stay on one row');
-    const barBounds=await bar.boundingBox();
-    assert.ok(barBounds.left>=0&&barBounds.right<=768,
-      'tablet toolbar container must remain within the viewport');
+    const geometry=await bar.evaluate(el=>{
+      const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+      return {innerWidth,clientWidth:document.documentElement.clientWidth,
+        left:r.left,right:r.right,width:r.width,clientWidthBar:el.clientWidth,
+        scrollWidth:el.scrollWidth,
+        css:{position:s.position,left:s.left,right:s.right,width:s.width,
+          minWidth:s.minWidth,maxWidth:s.maxWidth,overflowX:s.overflowX,transform:s.transform}};
+    });
+    console.log('TABLET TOOLBAR GEOMETRY '+JSON.stringify(geometry));
+    await page.screenshot({path:'browser-evidence/tablet-launcher-toolbar-debug.png'});
+    assert.ok(geometry.left>=0&&geometry.right<=768,
+      'tablet toolbar container must remain within the viewport: '+JSON.stringify(geometry));
     assert.ok(layout.scrollWidth>=layout.clientWidth,
       'tablet toolbar content must remain horizontally reachable');
     await page.screenshot({path:'browser-evidence/tablet-launcher-toolbar.png'});
