@@ -304,7 +304,12 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
       document.getElementById('gambit-squad-dialog')?.hidden===false;
     const visible=(phase==='ready'||phase==='resolving')&&!overlayOpen&&document.visibilityState!=='hidden';
     canvas.style.visibility=visible?'visible':'hidden';
-    if(!visible||timestamp-lastRender<1000/30)return;
+    // Keep the animated skinned layer within a predictable frame budget.
+    // Phaser owns the 60fps gameplay/VFX; 3D characters run at 20fps during
+    // combat and 24fps while idle so two simultaneous actions cannot starve
+    // scene timers or input on software-rendered/low-power devices.
+    const targetFps=phase==='resolving'?20:24;
+    if(!visible||timestamp-lastRender<1000/targetFps)return;
     const delta=lastRender?Math.min((timestamp-lastRender)/1000,0.05):1/30;
     lastRender=timestamp;
     if(!reducedMotion())for(const actor of actors)actor.mixer?.update(delta);

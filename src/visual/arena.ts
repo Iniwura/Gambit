@@ -22,7 +22,7 @@ const DECK={
   white:0xe8f7ff
 };
 
-export function renderReactorDeck(scene:Phaser.Scene){
+export function renderReactorDeck(scene:Phaser.Scene,portrait=false){
   const W=1440,H=810;
   const CY=[282,414,546];
   const textureKey='gambit-orbital-deck-v2';
@@ -224,7 +224,7 @@ export function renderReactorDeck(scene:Phaser.Scene){
     const light=scene.add.rectangle(x,209,151,3,tint,.78).setDepth(6);
     return [title,light];
   };
-  team(232,'CYAN / COMMAND',DECK.cyan,'left');
-  team(1207,'VIOLET / DEFENSE',DECK.violet,'right');
+  team(portrait?260:232,'CYAN / COMMAND',DECK.cyan,'left');
+  team(portrait?1160:1207,'VIOLET / DEFENSE',DECK.violet,'right');
   return {lanes:CY};
 }

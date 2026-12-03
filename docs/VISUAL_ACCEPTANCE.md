@@ -70,3 +70,8 @@ Visual review of the R34 camera-fix artifact confirmed that the portrait `ENVELO
 ## Portrait tactical viewport — 3 December 2026
 
 The initial mobile FIT correction removed horizontal clipping but reduced the entire 16:9 desktop board to a small portrait thumbnail. It is superseded by a dedicated 4:3 portrait camera viewport: logical world x=180..1260, full battlefield height, both squads and reactor retained, outer decorative edges cropped. The stage is sized to the 4:3 view. The redundant Phaser desktop control strip is suppressed on portrait; the accessible DOM command deck is the only mobile input surface. HUD title is repositioned inside the portrait camera. Browser tests verify canvas containment/aspect, model anchors and the mobile deck's actual control flow. This is a mobile-specific composition, not approval of final art or physical-device performance.
+
+
+## Portrait viewport refinement — 3 December 2026
+
+The first 4:3 portrait composition showed both squads, but hiding the redundant Phaser control strip left unused space below the battlefield and clipped the outer team headings. The viewport is now 1080×700 (world x=180..1260, y=0..700): it keeps the HUD, three lanes, all six fighters and reactor while excluding the unused lower desktop-control area. The cyan/violet headings move inward on portrait. The 3D overlay is capped at 20fps during combat and 24fps while idle; Phaser remains responsible for gameplay and primary effects. This is a render-budget safeguard for low-power/software-rendered devices, not a claim of physical-device performance. Browser CI must still confirm timers, interactions and fresh screenshots.
