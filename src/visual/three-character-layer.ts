@@ -19,7 +19,7 @@ type ActorState={
   root:THREE.Group,role:number,team:Team,mixer:THREE.AnimationMixer|null,
   clips:THREE.AnimationClip[],currentAction:THREE.AnimationAction|null,
   materials:MaterialState[],alpha:number,disposed:boolean,generation:number,
-  model:THREE.Group|null,weaponRig:WeaponEffectRig|null,weaponReady:boolean
+  weaponRig:WeaponEffectRig|null,weaponReady:boolean
 };
 
 export interface ModelAvatar {
@@ -188,7 +188,7 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
     const state:ActorState={
       root:new THREE.Group(),role:roleIndex,team,mixer:null,clips:[],
       currentAction:null,materials:[],alpha:1,disposed:false,generation,
-      model:null,weaponRig:null,weaponReady:false
+      weaponRig:null,weaponReady:false
     };
     scene.add(state.root);
     state.root.position.set(x,HEIGHT-(y+FOOT_OFFSET),0);
@@ -231,7 +231,6 @@ export function createThreeCharacterLayer():ThreeCharacterLayer{
       });
 
       state.root.add(model);
-      state.model=model;
       state.weaponRig=createWeaponEffectRig(model,scene,roleIndex as 0|1|2,team);
       state.weaponReady=state.weaponRig.ready;
       publishWeaponMetrics();
