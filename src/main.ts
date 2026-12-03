@@ -421,13 +421,14 @@ class GambitArena extends Phaser.Scene {
     this.battleReport=band;
   }
 
-  private playRoleEffect(challengerIndex:number,defenderIndex:number,outcome:number,y:number){
+  private playRoleEffect(challengerIndex:number,defenderIndex:number,outcome:number,y:number,ownAction:string,enemyAction:string){
     const stateEl=document.getElementById('game-state');
     if(stateEl)stateEl.dataset.roleEffectStarts=String(
       Number(stateEl.dataset.roleEffectStarts||'0')+1
     );
     const actorIndex=outcome===2?defenderIndex+3:challengerIndex;
     const role=actorIndex%3;
+    const winningAction=outcome===1?ownAction:outcome===2?enemyAction:'';
     const choreography=combatChoreography(role,outcome);
     if(!choreography)return;
     if(stateEl)stateEl.dataset.lastCombatChoreography=choreography.kind;
@@ -464,60 +465,73 @@ class GambitArena extends Phaser.Scene {
     this.tweens.add({targets:halo,scale:3.9,alpha:0,duration:730,ease:'Sine.easeOut',
       onComplete:()=>halo.destroy()});
 
-    if(index===0){
-      // SCOUT: fast radar acquisition and a precise forward dash.
-      for(let ring=0;ring<3;ring++){
-        const scan=this.add.circle(winnerX,y,18+ring*11,tint,.015).setDepth(effectDepth);
-        scan.setStrokeStyle(2.5,tint,.85);
-        scan.setAlpha(.82);
-        this.tweens.add({targets:scan,scale:2.3,alpha:0,delay:ring*125,duration:650,
-          onComplete:()=>scan.destroy()});
-      }
-      const marker=this.add.circle(winnerX,y,7,C.gold,.9).setDepth(effectDepth+1);
-      this.tweens.add({targets:marker,scale:0,alpha:0,delay:250,duration:400,
-        onComplete:()=>marker.destroy()});
-    }else if(index===1){
-      // GUARDIAN: defensive barrier and a measured, planted advance.
-      const barrier=this.add.ellipse(winnerX,y-6,98,127,tint,.08).setDepth(effectDepth);
-      barrier.setStrokeStyle(5,tint,.96);
-      const core=this.add.ellipse(winnerX,y-6,70,102,0xffffff,.035).setDepth(effectDepth);
-      core.setStrokeStyle(2,0xffffff,.4);
-      this.tweens.add({targets:[barrier,core],scaleX:1.36,scaleY:1.13,alpha:0,
-        duration:800,ease:'Sine.easeOut',onComplete:()=>{barrier.destroy();core.destroy();}});
-    }else{
-      // STRIKER: three staggered energy slashes and the longest lunge.
-      for(let slash=0;slash<3;slash++){
-        const blade=this.add.rectangle(700+slash*20,y-20+slash*19,120,8,tint,.9)
-          .setDepth(effectDepth+1).setRotation(-.60);
-        this.tweens.add({targets:blade,x:blade.x+74,alpha:0,scaleX:1.35,
-          delay:slash*83,duration:480,ease:'Sine.easeOut',
-          onComplete:()=>blade.destroy()});
+    // Strike uses the original rig's bone-anchored weapon effect. Guard and
+    // flank retain the established Phaser treatment without inventing a weapon
+    // event from an action that was not actually selected.
+    if(winningAction!=='STRIKE'){
+      if(index===0){
+        // SCOUT: fast radar acquisition and a precise forward dash.
+        for(let ring=0;ring<3;ring++){
+          const scan=this.add.circle(winnerX,y,18+ring*11,tint,.015).setDepth(effectDepth);
+          scan.setStrokeStyle(2.5,tint,.85);
+          scan.setAlpha(.82);
+          this.tweens.add({targets:scan,scale:2.3,alpha:0,delay:ring*125,duration:650,
+            onComplete:()=>scan.destroy()});
+        }
+        const marker=this.add.circle(winnerX,y,7,C.gold,.9).setDepth(effectDepth+1);
+        this.tweens.add({targets:marker,scale:0,alpha:0,delay:250,duration:400,
+          onComplete:()=>marker.destroy()});
+      }else if(index===1){
+        // GUARDIAN: defensive barrier and a measured, planted advance.
+        const barrier=this.add.ellipse(winnerX,y-6,98,127,tint,.08).setDepth(effectDepth);
+        barrier.setStrokeStyle(5,tint,.96);
+        const core=this.add.ellipse(winnerX,y-6,70,102,0xffffff,.035).setDepth(effectDepth);
+        core.setStrokeStyle(2,0xffffff,.4);
+        this.tweens.add({targets:[barrier,core],scaleX:1.36,scaleY:1.13,alpha:0,
+          duration:800,ease:'Sine.easeOut',onComplete:()=>{barrier.destroy();core.destroy();}});
+      }else{
+        // STRIKER: established non-Strike movement treatment.
+        for(let slash=0;slash<3;slash++){
+          const blade=this.add.rectangle(700+slash*20,y-20+slash*19,120,8,tint,.9)
+            .setDepth(effectDepth+1).setRotation(-.60);
+          this.tweens.add({targets:blade,x:blade.x+74,alpha:0,scaleX:1.35,
+            delay:slash*83,duration:480,ease:'Sine.easeOut',
+            onComplete:()=>blade.destroy()});
+        }
       }
     }
 
     const actor=this.actors[actorIndex].shell;
     const loserIndex=outcome===1?defenderIndex+3:challengerIndex;
+    const loser=this.actors[loserIndex].shell;
     const attackClips=['PunchCombo','RifleBurst','SwordSlash'];
     const impactClips=['HitChest','Backflip','HitChest'];
     this.actors[actorIndex].avatar.play(attackClips[role],1.08);
+    if(winningAction==='STRIKE'){
+      const cueStarted=this.actors[actorIndex].avatar.weaponCue(loser.x,loser.y);
+      if(!cueStarted&&stateEl){
+        stateEl.dataset.weaponCueFailures=String(Number(stateEl.dataset.weaponCueFailures||'0')+1);
+      }
+    }
     this.actors[loserIndex].avatar.play(impactClips[loserIndex%3],1.0);
-    const loser=this.actors[loserIndex].shell;
     const attackDirection=actor.x<720?1:-1;
     const recoilDirection=loser.x<720?-1:1;
-    const windup=this.add.ellipse(actor.x-attackDirection*13,y,58,82,tint,.025)
-      .setDepth(effectDepth-1).setStrokeStyle(2,tint,.72);
-    this.tweens.add({targets:windup,scaleX:1.65,alpha:0,
-      duration:choreography.duration+80,ease:'Quad.easeOut',
-      onComplete:()=>windup.destroy()});
-    for(let streak=0;streak<2;streak++){
-      const trail=this.add.rectangle(
-        actor.x-attackDirection*(14+streak*9),y-15+streak*30,
-        34,3,tint,.68
-      ).setDepth(effectDepth+1).setRotation(attackDirection*.06);
-      this.tweens.add({targets:trail,x:trail.x-attackDirection*22,
-        scaleX:.4,alpha:0,delay:streak*28,
-        duration:choreography.duration+45,ease:'Quad.easeOut',
-        onComplete:()=>trail.destroy()});
+    if(winningAction!=='STRIKE'){
+      const windup=this.add.ellipse(actor.x-attackDirection*13,y,58,82,tint,.025)
+        .setDepth(effectDepth-1).setStrokeStyle(2,tint,.72);
+      this.tweens.add({targets:windup,scaleX:1.65,alpha:0,
+        duration:choreography.duration+80,ease:'Quad.easeOut',
+        onComplete:()=>windup.destroy()});
+      for(let streak=0;streak<2;streak++){
+        const trail=this.add.rectangle(
+          actor.x-attackDirection*(14+streak*9),y-15+streak*30,
+          34,3,tint,.68
+        ).setDepth(effectDepth+1).setRotation(attackDirection*.06);
+        this.tweens.add({targets:trail,x:trail.x-attackDirection*22,
+          scaleX:.4,alpha:0,delay:streak*28,
+          duration:choreography.duration+45,ease:'Quad.easeOut',
+          onComplete:()=>trail.destroy()});
+      }
     }
     this.tweens.add({targets:actor,
       x:actor.x+attackDirection*choreography.advance,
@@ -714,8 +728,10 @@ class GambitArena extends Phaser.Scene {
           .setStrokeStyle(2,color,.83);
         this.tweens.add({targets:line,alpha:0,delay:210,duration:510,
           onComplete:()=>line.destroy()});
+        const trace=insight.lanes[i];
         try{
-          this.playRoleEffect(lane.challengerIndex,lane.defenderIndex,outcome,y);
+          this.playRoleEffect(lane.challengerIndex,lane.defenderIndex,outcome,y,
+            trace.ownAction,trace.enemyAction);
         }catch(error){
           if(stateEl)stateEl.dataset.roleEffectErrors=String(Number(stateEl.dataset.roleEffectErrors||0)+1);
           console.warn('GAMBIT local role effect skipped; committed result is preserved.',error);
@@ -726,7 +742,6 @@ class GambitArena extends Phaser.Scene {
           13,C.white,true).setOrigin(.5).setDepth(2000);
         this.tweens.add({targets:verdict,alpha:0,y:y-77,delay:285,duration:730,
           onComplete:()=>verdict.destroy()});
-        const trace=insight.lanes[i];
         this.hint.setText('LANE '+(i+1)+' · '+trace.role.toUpperCase()+' '+
           (trace.ownCounterActivated?'COUNTER ACTIVATED':'OPENING ORDER EXECUTED'));
         if(stateEl){
