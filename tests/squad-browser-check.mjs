@@ -16,10 +16,13 @@ async function run(viewport){
   const response=await page.goto(root,{waitUntil:'networkidle',timeout:35000});
   assert.equal(response.status(),200);
   await page.locator('#game-state[data-phase="intro"]').waitFor({timeout:15000});
+  const mobile=viewport.width<600;
   // Player-selected bot personality is a real gameplay option, not decoration.
-  await selectCanvas(page,923,447);
+  if(mobile)await page.locator('.gambit-mobile-style').nth(2).click();
+  else await selectCanvas(page,923,447);
   assert.equal(await page.locator('#game-state').getAttribute('data-opponent-style'),'volatile');
-  await selectCanvas(page,720,496);
+  if(mobile)await page.locator('#gambit-mobile-enter').click();
+  else await selectCanvas(page,720,496);
   await page.locator('#game-state[data-phase="ready"]').waitFor({timeout:8000});
   const state=page.locator('#game-state');
   assert.equal(await state.getAttribute('data-practice-mode'),'three-role-squad');
@@ -27,40 +30,60 @@ async function run(viewport){
   assert.equal(await state.getAttribute('data-selected-role'),'SCOUT');
   assert.equal(await state.getAttribute('data-selected-base'),'2');
   // Choose Guardian, set its opening move to STRIKE.
-  await selectCanvas(page,470,653);
+  if(mobile)await page.locator('.gambit-mobile-role').nth(1).click();
+  else await selectCanvas(page,470,653);
   assert.equal(await state.getAttribute('data-selected-role'),'GUARDIAN');
   assert.equal(await state.getAttribute('data-selected-base'),'1');
-  await selectCanvas(page,108,755);
+  if(mobile)await page.locator('.gambit-mobile-action-group').nth(0).locator('button').nth(0).click();
+  else await selectCanvas(page,108,755);
   assert.equal(await state.getAttribute('data-selected-base'),'0');
   // Changing Guardian must not mutate Scout's independent plan.
-  await selectCanvas(page,165,653);
+  if(mobile)await page.locator('.gambit-mobile-role').nth(0).click();
+  else await selectCanvas(page,165,653);
   assert.equal(await state.getAttribute('data-selected-role'),'SCOUT');
   assert.equal(await state.getAttribute('data-selected-base'),'2');
   // Change Striker, then come back to Guardian and confirm persistence.
-  await selectCanvas(page,775,653);
+  if(mobile)await page.locator('.gambit-mobile-role').nth(2).click();
+  else await selectCanvas(page,775,653);
   assert.equal(await state.getAttribute('data-selected-role'),'STRIKER');
-  await selectCanvas(page,318,755);
+  if(mobile)await page.locator('.gambit-mobile-action-group').nth(0).locator('button').nth(2).click();
+  else await selectCanvas(page,318,755);
   assert.equal(await state.getAttribute('data-selected-base'),'2');
-  await selectCanvas(page,470,653);
+  if(mobile)await page.locator('.gambit-mobile-role').nth(1).click();
+  else await selectCanvas(page,470,653);
   assert.equal(await state.getAttribute('data-selected-base'),'0');
-  await selectCanvas(page,1165,653);
+  if(mobile)await page.locator('.gambit-mobile-formation').nth(1).click();
+  else await selectCanvas(page,1165,653);
   assert.equal(await state.getAttribute('data-formation'),'PIVOT');
-  await selectCanvas(page,1261,754);
+  if(mobile)await page.locator('#gambit-mobile-lock').click();
+  else await selectCanvas(page,1261,754);
   await page.locator('#game-state[data-phase="resolving"]').waitFor({timeout:7000});
   assert.equal(await state.getAttribute('data-last-lane-count'),'3','all three fighters resolved');
-  // Phaser delayed calls can be throttled on shared CI runners. Wait for the
-  // persistent ordered lane trace rather than a short wall-clock deadline.
-  await page.waitForFunction(()=>{
-    const d=document.getElementById('game-state')?.dataset;
-    return d?.lastLaneOrder==='123'&&d?.lastRoleEffects==='3';
-  },null,{timeout:15000});
+  // Wait for the lane callbacks or the round transition. If presentation is
+  // skipped, report the complete persistent state rather than a blind timeout.
+  try{
+    await page.waitForFunction(()=>{
+      const d=document.getElementById('game-state')?.dataset;
+      return d?.lastLaneOrder==='123'||d?.phase==='ready'||d?.phase==='finished';
+    },null,{timeout:15000});
+  }catch(error){
+    const diagnostic=await state.evaluate(el=>({...el.dataset}));
+    console.error('SQUAD_LANE_DIAGNOSTIC '+JSON.stringify({viewport:viewport.width,state:diagnostic,errors}));
+    await page.screenshot({path:'browser-evidence/squad-lane-timeout-'+viewport.width+'.png'});
+    throw error;
+  }
   const effects=await state.evaluate(el=>({
     starts:Number(el.dataset.roleEffectStarts||0),
-    lanes:el.dataset.lastLaneOrder,
-    completed:el.dataset.lastRoleEffects
+    lanes:el.dataset.lastLaneOrder||'',
+    completed:el.dataset.lastRoleEffects||'',
+    phase:el.dataset.phase
   }));
+  assert.equal(effects.lanes,'123',
+    'all three delayed lane presentations must execute in order: '+JSON.stringify(effects));
+  assert.equal(effects.completed,'3',
+    'the final lane must publish the completion marker: '+JSON.stringify(effects));
   assert.equal(effects.starts,3,
-    'each of the three lane callbacks must invoke its role-specific effect: '+JSON.stringify(effects));
+    'each lane must invoke its role-specific effect: '+JSON.stringify(effects));
   await page.waitForFunction(()=>{
     const phase=document.getElementById('game-state')?.dataset.phase;
     return phase==='ready'||phase==='finished';

@@ -59,8 +59,8 @@ async function runCase(label,viewport){
       mobileCanvasBounds.y>=appBounds.y-1&&
       mobileCanvasBounds.y+mobileCanvasBounds.height<=appBounds.y+appBounds.height+1,
       'mobile Phaser canvas must be fully contained inside its stage');
-    assert.ok(Math.abs(mobileCanvasBounds.width/mobileCanvasBounds.height-1440/810)<0.02,
-      'mobile arena aspect ratio must remain 16:9');
+    assert.ok(Math.abs(mobileCanvasBounds.width/mobileCanvasBounds.height-1080/810)<0.02,
+      'portrait tactical viewport must remain 4:3 and keep both squads in frame');
     assert.equal(await page.locator('#gambit-chain-launch').isVisible(),false,
       'legacy desktop Sepolia launcher must not float over the mobile arena');
     const chain=page.locator('#gambit-chain-mobile-launch');

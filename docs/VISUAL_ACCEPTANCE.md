@@ -65,3 +65,8 @@ Exact-head run 47114532032 at 8877e2e passed all four quality gates, but visual 
 ## Mobile full-arena framing — 3 December 2026
 
 Visual review of the R34 camera-fix artifact confirmed that the portrait `ENVELOP` stage cropped the left squad, despite all six anchors being inside the logical Phaser camera. The mobile stage now follows the complete 16:9 arena aspect ratio and Phaser uses `FIT`, so both teams remain visible rather than filling the portrait stage by cropping the battlefield. The browser matrix asserts exact stage/canvas containment and aspect ratio. The mobile command deck begins immediately below the full arena. The three-role browser test now waits for the ordered `123` lane trace and its completed marker with a bounded 15-second allowance for CI timer throttling, then independently asserts three effect starts. Final visual review and full CI remain mandatory.
+
+
+## Portrait tactical viewport — 3 December 2026
+
+The initial mobile FIT correction removed horizontal clipping but reduced the entire 16:9 desktop board to a small portrait thumbnail. It is superseded by a dedicated 4:3 portrait camera viewport: logical world x=180..1260, full battlefield height, both squads and reactor retained, outer decorative edges cropped. The stage is sized to the 4:3 view. The redundant Phaser desktop control strip is suppressed on portrait; the accessible DOM command deck is the only mobile input surface. HUD title is repositioned inside the portrait camera. Browser tests verify canvas containment/aspect, model anchors and the mobile deck's actual control flow. This is a mobile-specific composition, not approval of final art or physical-device performance.

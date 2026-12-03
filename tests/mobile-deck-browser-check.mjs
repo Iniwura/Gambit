@@ -16,10 +16,11 @@ try {
   assert.equal(await deck.isVisible(),true,'real mobile command deck required');
   const appBounds=await page.locator('#app').boundingBox();
   const canvasBounds=await page.locator('#app canvas:not(#gambit-model-layer)').boundingBox();
-  assert.ok(canvasBounds.height>=appBounds.height-2,
-    'immersive mobile arena must fill the taller stage');
-  assert.ok(canvasBounds.width>=appBounds.width-2,
-    'immersive mobile arena must retain a centered crop of the full battle deck');
+  assert.ok(Math.abs(canvasBounds.height-appBounds.height)<2&&
+    Math.abs(canvasBounds.width-appBounds.width)<2,
+    'portrait Phaser canvas must exactly fill its dedicated tactical stage');
+  assert.ok(Math.abs(canvasBounds.width/canvasBounds.height-1080/810)<0.02,
+    'mobile command view must use the full 4:3 squad-and-reactor composition');
   const styles=deck.locator('.gambit-mobile-style');
   assert.equal(await styles.count(),3,'all three local bot styles must be touch accessible');
   await styles.nth(0).click();

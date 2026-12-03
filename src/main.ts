@@ -23,6 +23,11 @@ import type {SquadResult,FighterPlan} from './chain/squad-sepolia';
  * Gameplay and visual presentation are intentionally decoupled.
  */
 const W=1440,H=810;
+// Portrait uses a deliberate 4:3 tactical viewport: both squads and the
+// reactor stay visible while outer decorative deck edges are cropped.
+const MOBILE_PORTRAIT=window.matchMedia('(max-width:700px) and (orientation:portrait)').matches;
+const GAME_WIDTH=MOBILE_PORTRAIT?1080:W;
+const GAME_SCROLL_X=MOBILE_PORTRAIT?180:0;
 const C={cyan:0x58e4f3,pink:0xfa69ae,gold:0xffcb62,white:'#eff8ff'};
 const SPAWN_POSITIONS=[{x:288,y:299},{x:244,y:407},{x:303,y:515},{x:1138,y:299},{x:1181,y:407},{x:1120,y:515}];
 function prefersReducedMotion(){
@@ -112,6 +117,7 @@ class GambitArena extends Phaser.Scene {
       delete gameplayState.dataset.outcome;
     }
     this.cameras.main.setBackgroundColor('#060b16');
+    this.cameras.main.setScroll(GAME_SCROLL_X,0);
     this.drawWorld();
     this.drawFighters();
     this.drawHUD();
@@ -241,8 +247,9 @@ class GambitArena extends Phaser.Scene {
   private drawHUD(){
     const h=this.add.rectangle(W/2,45,W,90,0x070c1a,.94).setDepth(1900);
     h.setStrokeStyle(2,0x475b80,.65);
-    this.text(30,18,'GAMBIT',35,C.white,true).setDepth(2000);
-    this.text(31,60,'3V3 SQUAD PRACTICE  ·  NOT ENCRYPTED',13,'#a2cce2',true).setDepth(2000);
+    const titleX=MOBILE_PORTRAIT?210:30;
+    this.text(titleX,18,'GAMBIT',35,C.white,true).setDepth(2000);
+    this.text(titleX+1,60,'3V3 SQUAD PRACTICE  ·  NOT ENCRYPTED',13,'#a2cce2',true).setDepth(2000);
     this.round=this.text(720,19,'ROUND 1 / 5',23,C.white,true).setOrigin(.5,0).setDepth(2000);
     this.scoreboard=this.text(720,51,'0 : 0',24,'#ffe3a7',true).setOrigin(.5,0).setDepth(2000);
     // Arena already labels the defending team. Avoid overlapping the two wallet-lab controls.
@@ -263,6 +270,12 @@ class GambitArena extends Phaser.Scene {
     return rect;
   }
   private drawControls(){
+    if(MOBILE_PORTRAIT){
+      // The accessible DOM command deck is the sole mobile input surface.
+      // Keep a hidden Phaser text reference because refresh() updates it.
+      this.roleHint=this.text(0,0,'',15,'#ffe1a7',true).setVisible(false);
+      return;
+    }
     this.text(55,599,'SELECT FIGHTER · 4 / 5 / 6',14,'#a9e9f4',true).setDepth(2600);
     const roles=['SCOUT · MARK','GUARDIAN · SHIELD','STRIKER · BREACH'];
     for(let i=0;i<roles.length;i++){
@@ -892,9 +905,9 @@ mountArenaHotseatLab();
 mountDesktopLauncherBar();
 
 const game=new Phaser.Game({
-  type:Phaser.AUTO,parent:'app',width:W,height:H,backgroundColor:'#060b16',
-  // FIT preserves both squads and the full 16:9 battlefield on portrait screens.
-  // ENVELOP filled the taller stage by cropping one flank from the actual arena.
+  type:Phaser.AUTO,parent:'app',width:GAME_WIDTH,height:H,backgroundColor:'#060b16',
+  // Desktop keeps the full 16:9 board. Portrait gets a 4:3 camera viewport
+  // centered on both squads and the reactor, with mobile controls below.
   scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
   render:{antialias:true,pixelArt:false},scene:[GambitArena]
 });
