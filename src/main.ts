@@ -398,7 +398,7 @@ class GambitArena extends Phaser.Scene {
     if(cue)playPracticeCue(cue);
     // Reduced motion keeps the exact same round timing and textual outcome,
     // but uses stationary, low-intensity feedback rather than recoil/flashes.
-    if(reducedMotion()||outcome===0){
+    if(reducedMotion()){
       const outline=this.add.circle(winnerX,y,38,tint,.04).setDepth(effectDepth)
         .setStrokeStyle(3,tint,.78);
       this.time.delayedCall(630,()=>outline.destroy());
