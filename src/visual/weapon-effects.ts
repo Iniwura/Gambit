@@ -49,12 +49,13 @@ function componentValue(
 
 /**
  * Select the actual weighted blade tip vertices. The distance filter excludes
- * the hand/arm vertices that also carry sword.R weights in the original rig.
+ * the hand/arm vertices that also carry swordR weights in the loaded rig.
  * SkinnedMesh.getVertexPosition applies the model's bind matrices and current
  * bone transforms; no guessed sword endpoint is used.
  */
-function findBladeTipVertices(model: THREE.Object3D, mesh: THREE.SkinnedMesh): number[] {
-  const jointIndex = mesh.skeleton.bones.findIndex(bone => bone.name === 'sword.R');
+function findBladeTipVertices(model: THREE.Object3D, mesh: THREE.SkinnedMesh): Array<{ index: number; distance: number }> {
+  // GLTFLoader sanitizes the original dotted bone names for animation binding.
+  const jointIndex = mesh.skeleton.bones.findIndex(bone => bone.name === 'swordR');
   const skinIndex = mesh.geometry.getAttribute('skinIndex');
   const skinWeight = mesh.geometry.getAttribute('skinWeight');
   if (jointIndex < 0 || !skinIndex || !skinWeight) return [];
@@ -79,17 +80,15 @@ function findBladeTipVertices(model: THREE.Object3D, mesh: THREE.SkinnedMesh): n
     mesh.localToWorld(vertex);
     model.worldToLocal(vertex);
     const distance = vertex.distanceTo(bonePosition);
-    if (distance > 2.4) candidates.push({ index, distance });
+    if (Number.isFinite(distance) && distance > 0.0001) candidates.push({ index, distance });
   }
 
   if (candidates.length < 3) return [];
   candidates.sort((a, b) => b.distance - a.distance);
+  // Use a relative tip band rather than an assumed authoring-unit length.
   const farthest = candidates[0].distance;
-  const tip = candidates
-    .filter(candidate => candidate.distance >= farthest - 0.65)
-    .sort((a, b) => a.index - b.index)
-    .slice(0, 12);
-  return (tip.length >= 3 ? tip : candidates.slice(0, 12)).map(item => item.index);
+  const tip = candidates.filter(candidate => candidate.distance >= farthest * 0.85).slice(0, 12);
+  return tip.length >= 3 ? tip : [];
 }
 
 function createBladeTrail(team: WeaponEffectTeam): {
@@ -156,9 +155,9 @@ export function createWeaponEffectRig(
 
   if (role === 0) {
     const missingHands: string[] = [];
-    for (const name of ['hand.L', 'hand.R']) {
-      const hand = model.getObjectByName(name);
-      if (!hand) { missingHands.push(name); continue; }
+    for (const name of ['handL', 'handR']) {
+      const hand = model.getObjectByName(name) as THREE.Bone | undefined;
+      if (!hand?.isBone) { missingHands.push(name); continue; }
       const material = new THREE.MeshBasicMaterial({
         color: tint, transparent: true, opacity: 0,
         depthTest: false, depthWrite: false,
@@ -177,9 +176,10 @@ export function createWeaponEffectRig(
     rig.ready = rig.scoutPulses.length === 2;
     rig.failureReason = missingHands.length ? 'missing-hand-bones:' + missingHands.join(',') : null;
   } else if (role === 1) {
-    const rifle = model.getObjectByName('rifle.R');
+    const rifleNode = model.getObjectByName('rifleR') as THREE.Bone | undefined;
+    const rifle = rifleNode?.isBone ? rifleNode : undefined;
     const muzzle = model.getObjectByName('Muzzle_Rifle');
-    if (!rifle) rig.failureReason = 'missing-rifle.R';
+    if (!rifle) rig.failureReason = 'missing-rifleR';
     else if (!muzzle) rig.failureReason = 'missing-Muzzle_Rifle';
     else if (muzzle.parent !== rifle) rig.failureReason = 'muzzle-parent-mismatch';
     if (rifle && muzzle && muzzle.parent === rifle) {
@@ -224,14 +224,19 @@ export function createWeaponEffectRig(
     model.traverse(object => {
       const candidate = object as THREE.SkinnedMesh;
       if (candidate.isSkinnedMesh &&
-          candidate.skeleton?.bones.some(bone => bone.name === 'sword.R')) {
+          candidate.skeleton?.bones.some(bone => bone.name === 'swordR')) {
         bladeMeshes.push(candidate);
       }
     });
-    const bladeMesh = bladeMeshes[0] ?? null;
-    if (!bladeMesh) rig.failureReason = 'missing-sword-skinned-mesh';
+    // One GLTF mesh becomes multiple skinned material primitives in Three.js.
+    // Examine all of them, selecting the most distal weighted blade-tip band.
+    const candidates = bladeMeshes.map(mesh => ({ mesh, tip: findBladeTipVertices(model, mesh) }))
+      .filter(candidate => candidate.tip.length >= 3)
+      .sort((a, b) => b.tip[0].distance - a.tip[0].distance);
+    const bladeMesh = candidates[0]?.mesh ?? null;
+    if (!bladeMesh) rig.failureReason = bladeMeshes.length ? 'missing-weighted-sword-tip' : 'missing-sword-skinned-mesh';
     if (bladeMesh) {
-      const tipIndices = findBladeTipVertices(model, bladeMesh);
+      const tipIndices = candidates[0].tip.map(item => item.index);
       if (tipIndices.length >= 3) {
         const trail = createBladeTrail(team);
         scene.add(trail.mesh);
