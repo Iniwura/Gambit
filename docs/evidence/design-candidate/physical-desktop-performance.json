@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-05",
+  "viewport": [
+    1440,
+    900
+  ],
+  "browser": "159.0.8154.6",
+  "gpu": {
+    "vendor": "Google Inc. (Intel)",
+    "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00003EA0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "threeCadenceFps": 23.8,
+    "threeTargetFps": 24
+  },
+  "combatMetrics": {
+    "phase": "resolving",
+    "renderTargetFps": 20,
+    "measuredThreeFps": 19.1,
+    "triangles": 190822,
+    "drawCalls": 57
+  },
+  "fullMatches": 4,
+  "rematches": 3,
+  "matches": [
+    {
+      "phase": "finished",
+      "round": 5,
+      "order": "123123123123123",
+      "effects": 15,
+      "textures": 40,
+      "cleared": 0,
+      "triangles": 222355,
+      "draws": 61,
+      "cadenceFps": 20,
+      "targetFps": 24,
+      "projected": 6,
+      "inFrame": 6,
+      "contextLosses": 0
+    },
+    {
+      "phase": "finished",
+      "round": 5,
+      "order": "123123123123123",
+      "effects": 15,
+      "textures": 40,
+      "cleared": 12,
+      "triangles": 166512,
+      "draws": 52,
+      "cadenceFps": 20,
+      "targetFps": 24,
+      "projected": 6,
+      "inFrame": 6,
+      "contextLosses": 0
+    },
+    {
+      "phase": "finished",
+      "round": 5,
+      "order": "123123123123123",
+      "effects": 15,
+      "textures": 40,
+      "cleared": 12,
+      "triangles": 225365,
+      "draws": 61,
+      "cadenceFps": 20,
+      "targetFps": 24,
+      "projected": 6,
+      "inFrame": 6,
+      "contextLosses": 0
+    },
+    {
+      "phase": "finished",
+      "round": 5,
+      "order": "123123123123123",
+      "effects": 15,
+      "textures": 40,
+      "cleared": 12,
+      "triangles": 193832,
+      "draws": 57,
+      "cadenceFps": 20,
+      "targetFps": 24,
+      "projected": 6,
+      "inFrame": 6,
+      "contextLosses": 0
+    }
+  ],
+  "timing": {
+    "samples": 1800,
+    "medianMs": 16.69999999999709,
+    "p95Ms": 16.80000000000291,
+    "fpsMedian": 59.880239520968516,
+    "fpsP05": 59.523809523799216
+  },
+  "errors": []
+}

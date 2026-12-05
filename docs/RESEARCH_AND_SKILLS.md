@@ -1,5 +1,7 @@
 # GAMBIT — Production Research and Skills
 
+Skill compatibility is registered below. The exact local design-pass application record, mapping each studied skill to changed modules and measured evidence, is [`DESIGN_SKILL_APPLICATION.md`](DESIGN_SKILL_APPLICATION.md). That record distinguishes applied guidance from consulted-only guidance and records the remaining acceptance holds.
+
 ## Verified process
 
 A serious game-production pipeline goes pre-production → prototype of core fun → vertical slice including the real art, code, audio, UI and interactions → production → repeated playtests/QA → release candidate. A vertical slice proves that the gameplay can actually be delivered at target quality; a prototype only asks whether the mechanics could work. Among Us was a three-person Unity project initially released with local multiplayer and then improved over time. GAMBIT must use the same disciplined iteration, not mimic its assets.
