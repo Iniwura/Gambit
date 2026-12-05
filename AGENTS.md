@@ -29,6 +29,11 @@ After EVERY substantial architecture, gameplay, test or integration milestone, u
 - Update the active PR description when a meaningful milestone is verified.
 - Do not start final graphics or sound while architecture, working greybox and functional/responsive acceptance gates remain incomplete.
 
+## Mandatory pre-push design quality gate — owner instruction (2026-12-05)
+
+- Follow [docs/PRE_PUSH_QUALITY_GATE.md](docs/PRE_PUSH_QUALITY_GATE.md) for every design, art, animation, audio or UI candidate. Test exact candidate locally and inspect matched actual gameplay, not merely source or CI. Missing evidence is HOLD, not PASS. Do not push a speculative design to use CI as its first validation. Documentation-only checkpoints may record held experiments without changing runtime code.
+- Separate functional correctness, artistic quality, hardware performance, independent review, asset rights and comparative evidence. Never claim professional superiority or a passing benchmark based on unsupported self-ratings. Preserve the locked scope and security boundaries.
+
 ## Studio workflow for every feature
 1. Define player story, acceptance criteria, failure cases, and verification evidence.
 2. Implement smallest complete end-to-end change; update types, state transitions, UI, and logs together.
