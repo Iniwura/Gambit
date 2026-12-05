@@ -19,6 +19,7 @@ async function run(viewport){
   await page.locator('#game-state[data-phase="intro"]').waitFor({timeout:15000});
   await page.locator('#game-state[data-models-ready="true"][data-model-actors="6"]')
     .waitFor({timeout:45000});
+  const state=page.locator('#game-state');
   const anchorReadiness=await state.evaluate(el=>({
     total:Number(el.dataset.weaponAnchorActors||0),
     scout:Number(el.dataset.weaponScoutActors||0),
@@ -47,7 +48,6 @@ async function run(viewport){
   if(mobile)await page.locator('#gambit-mobile-enter').click();
   else await selectCanvas(page,720,496);
   await page.locator('#game-state[data-phase="ready"]').waitFor({timeout:8000});
-  const state=page.locator('#game-state');
   assert.equal(await state.getAttribute('data-practice-mode'),'three-role-squad');
   assert.equal(await state.getAttribute('data-fighter-plans'),'3');
   assert.equal(await state.getAttribute('data-selected-role'),'SCOUT');
