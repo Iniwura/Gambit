@@ -1,0 +1,50 @@
+{
+  "purpose": "Exact R34 original-model recovery; no replacement assets",
+  "upstream_repository": "RamonLinares/atlas-09",
+  "upstream_commit": "1b8fb9d54160215c071c5a29a49b1c36dc01f0df",
+  "license": "CC0 1.0 for rights held by the creator; unrelated third-party rights are not granted",
+  "models": [
+    {
+      "file": "aether-02.glb",
+      "bytes": 5992836,
+      "git_blob_sha1": "2a7713401c5111c266ff19dab3efd40b351634a4",
+      "sha256": "ed91ecddff69d3de088e475dcf529a5ab410d04b5c61ddb394ed29f482e8ce41",
+      "glb_version": 2,
+      "meshes": 1,
+      "nodes": 21,
+      "skins": 1,
+      "materials": 5,
+      "textures": 7,
+      "images": 4,
+      "animations": 11
+    },
+    {
+      "file": "vanguard-07.glb",
+      "bytes": 6582908,
+      "git_blob_sha1": "32536bad2a9542f5a02675535709817322678372",
+      "sha256": "b2c198b4dd8569d215ef13d416349ffddf643a5618f9862f897d6b1d08a1401f",
+      "glb_version": 2,
+      "meshes": 1,
+      "nodes": 24,
+      "skins": 1,
+      "materials": 5,
+      "textures": 4,
+      "images": 4,
+      "animations": 7
+    },
+    {
+      "file": "ronin-04.glb",
+      "bytes": 7598824,
+      "git_blob_sha1": "92ba2cfe2d447835e5a888ff8dc1d118a7139704",
+      "sha256": "c73ba62bb8f6f2398f57085f211f01a4f150ff872e203dec2360ce2285d13cbc",
+      "glb_version": 2,
+      "meshes": 1,
+      "nodes": 24,
+      "skins": 1,
+      "materials": 4,
+      "textures": 3,
+      "images": 3,
+      "animations": 12
+    }
+  ]
+}

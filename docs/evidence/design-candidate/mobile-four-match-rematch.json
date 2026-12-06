@@ -1,0 +1,130 @@
+{
+  "browser": "159.0.8154.6",
+  "viewport": [
+    390,
+    844
+  ],
+  "fullMatches": 4,
+  "rematches": 3,
+  "textureCounts": [
+    40,
+    40,
+    40,
+    40
+  ],
+  "clearTextureCounts": [
+    0,
+    12,
+    12,
+    12
+  ],
+  "contextLosses": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "errors": 0,
+  "matches": [
+    {
+      "match": 1,
+      "phase": "finished",
+      "round": 5,
+      "laneOrder": "123123123123123",
+      "roleEffects": 15,
+      "weaponCueStarts": 3,
+      "weaponCueFailures": 0,
+      "audioRequests": 3,
+      "audioPlays": 3,
+      "audioEnabled": true,
+      "textures": 40,
+      "clearTextures": 0,
+      "geometries": 38,
+      "triangles": 198045,
+      "drawCalls": 56,
+      "projectedActors": 6,
+      "inFrameActors": 6,
+      "contextLosses": 0,
+      "score": [
+        "7",
+        "8"
+      ],
+      "errors": 0
+    },
+    {
+      "match": 2,
+      "phase": "finished",
+      "round": 5,
+      "laneOrder": "123123123123123",
+      "roleEffects": 15,
+      "weaponCueStarts": 4,
+      "weaponCueFailures": 0,
+      "audioRequests": 7,
+      "audioPlays": 7,
+      "audioEnabled": true,
+      "textures": 40,
+      "clearTextures": 12,
+      "geometries": 40,
+      "triangles": 225365,
+      "drawCalls": 61,
+      "projectedActors": 6,
+      "inFrameActors": 6,
+      "contextLosses": 0,
+      "score": [
+        "6",
+        "5"
+      ],
+      "errors": 0
+    },
+    {
+      "match": 3,
+      "phase": "finished",
+      "round": 5,
+      "laneOrder": "123123123123123",
+      "roleEffects": 15,
+      "weaponCueStarts": 2,
+      "weaponCueFailures": 0,
+      "audioRequests": 9,
+      "audioPlays": 9,
+      "audioEnabled": true,
+      "textures": 40,
+      "clearTextures": 12,
+      "geometries": 37,
+      "triangles": 198045,
+      "drawCalls": 56,
+      "projectedActors": 6,
+      "inFrameActors": 6,
+      "contextLosses": 0,
+      "score": [
+        "3",
+        "10"
+      ],
+      "errors": 0
+    },
+    {
+      "match": 4,
+      "phase": "finished",
+      "round": 5,
+      "laneOrder": "123123123123123",
+      "roleEffects": 15,
+      "weaponCueStarts": 4,
+      "weaponCueFailures": 0,
+      "audioRequests": 13,
+      "audioPlays": 13,
+      "audioEnabled": true,
+      "textures": 40,
+      "clearTextures": 12,
+      "geometries": 38,
+      "triangles": 198045,
+      "drawCalls": 56,
+      "projectedActors": 6,
+      "inFrameActors": 6,
+      "contextLosses": 0,
+      "score": [
+        "4",
+        "14"
+      ],
+      "errors": 0
+    }
+  ]
+}
