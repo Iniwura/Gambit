@@ -170,3 +170,7 @@ Adversarial security/privacy review, repeated complete match evidence, objective
 **We have completed one encrypted technical vertical slice, not the game architecture or complete product.** The next task is to lock the detailed four-pillar game design and system architecture (Phase 1), then implement and test all agreed functional interactions and responsiveness (Phases 2–3). **Final graphics, audio and aesthetic production begin only after those gates pass.**
 
 For status that might change after this document, consult live GitHub Actions and [`docs/STATUS.md`](STATUS.md), not an old percentage or obsolete checklist.
+
+## 2026-12-06 owner clarification — Arena visual direction
+
+For the already playable local Arena slice, the owner explicitly directs replacement of the rejected flat procedural board with a high-quality real-time Three.js 3D environment, preserving Phaser orchestration, deterministic rules, current character rigs and FHE disclosure boundaries. See [REALTIME_3D_ARENA_REPLACEMENT.md](REALTIME_3D_ARENA_REPLACEMENT.md). No Blender. This narrowly supersedes the historical art-pass freeze for the local slice only; it does not waive remaining P0 functionality, full product scope, live verification or the mandatory pre-push quality gate. No claim that the entire four-pillar architecture or multiplayer product is finished.

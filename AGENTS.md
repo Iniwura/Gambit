@@ -4,9 +4,13 @@
 
 ## Source of truth
 - Read **`docs/GAMBIT_MASTER_SCOPE.md` first** (authoritative full scope and locked build order) and **`docs/GAME_ARCHITECTURE_V1.md`** (gameplay + executable scene contracts), then `docs/PRODUCTION_PLAN.md`, `docs/GAME_DESIGN.md`, and `docs/RESEARCH_AND_SKILLS.md` before implementing.
-- Name: **GAMBIT**. Style: original premium cartoon / top-down 2D sci-fi tactical arena. Existing six fighter characters are approved. **Graphics frozen until end-to-end play works.**
+- Name: **GAMBIT**. Style: original premium real-time 3D sci-fi tactical arena with an oblique tactical camera; preserve existing six rigged fighters and verified gameplay. The owner has rejected the flat procedural board and authorized the replacement for the playable local Arena slice; other product functional/release gates remain intact. No Blender or Blender-dependent workflow.
 - Use Phaser 4.2.1 + TypeScript + Vite for the browser game, with scene/render/UI separated from deterministic authoritative rules. Use the official Zama Hardhat plugin, Solidity, and current `@zama-fhe/sdk` (not deprecated Relayer SDK) for confidential onchain decisions. Chain: Sepolia.
 - Do not silently replace Phaser with handmade HTML, Canvas, or procedural WebGL demos. Local practice may use a deterministic cleartext reference engine, visibly labeled local/simulated.
+
+## Owner direction — real-time 3D arena replacement (2026-12-06)
+
+- Read and execute [docs/REALTIME_3D_ARENA_REPLACEMENT.md](docs/REALTIME_3D_ARENA_REPLACEMENT.md). This supersedes older art direction for the local Arena, not the canonical mechanics or the broader product scope. Use Three.js actual 3D geometry/assets and existing Phaser gameplay; no flat board, static background, Blender, or engine migration. Retain rollback and the held local candidate's verified improvements. Do not push design before mandatory acceptance.
 
 ## Locked production sequence — owner instruction
 
