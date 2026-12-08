@@ -67,8 +67,10 @@ Flank:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h4a6 6 0 0 0 6-
 };
 function enhance(){
  for(const select of orders.querySelectorAll('select')){
-  const field=select.parentElement;
+  let field=select.parentElement;
   if(field.querySelector('.movechoices'))continue;
+  // Direct action buttons must not be nested in an HTML label.
+  if(field.tagName==='LABEL'){const wrapper=document.createElement('div');while(field.firstChild)wrapper.appendChild(field.firstChild);field.replaceWith(wrapper);field=wrapper;}
   field.classList.add('movefield');
   const caption=document.createElement('span');
   caption.className='movecaption';
@@ -97,6 +99,68 @@ document.getElementById('hideplan').setAttribute('title','View arena without com
 document.getElementById('hideplan').setAttribute('aria-label','View arena without committing');
 document.getElementById('planmessage').textContent='Local practice · no wallet required';
 enhance();
-const status=document.getElementById('status');if(status){const badge=document.createElement('span');badge.textContent=' · REVIEW V8';status.after(badge);}
+const status=document.getElementById('status');if(status){const badge=document.createElement('span');badge.textContent=' · REVIEW V9';status.after(badge);}
 window.addEventListener('resize',()=>{},{passive:true});
+})();
+
+/* V9: arena presentation and round feedback. Existing rules remain authoritative. */
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const stage=$('stage'),planner=$('planner'),overlay=$('planningoverlay'),cue=$('roundcue');
+if(!stage||!planner||!overlay||!cue)return;
+const css=document.createElement('style');
+css.textContent=`
+body[data-screen=arena] #main{position:relative!important;display:flex!important;flex:1 1 0!important;width:100%!important;max-width:none!important;min-height:0!important}
+body[data-screen=arena] #stage{width:100%!important;max-width:none!important;min-width:0!important;flex:1 1 0!important}
+body[data-screen=arena] #stagehead{max-width:none}
+body[data-screen=arena] .stagebadge{margin-right:54px}
+#arena-fullscreen{display:none;position:absolute;right:18px;top:14px;z-index:8;width:42px;height:42px;border:1px solid #8795a0;background:#111c28e8;color:#f7d39a;align-items:center;justify-content:center;border-radius:3px;cursor:pointer}
+body[data-screen=arena] #arena-fullscreen{display:flex}
+#arena-fullscreen svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#arena-fullscreen:focus-visible{outline:2px solid #fff;outline-offset:3px}
+body[data-screen=arena] #scoreboard{background:linear-gradient(90deg,#152c39f5,#101a24f5 42%,#101a24f5 58%,#2e233ff5);border:1px solid #7b8790;border-bottom:2px solid #b88b46;box-shadow:0 8px 30px #0007;padding:10px 20px}
+body[data-screen=arena] #scoreboard .team b{font-size:clamp(29px,3vw,42px);font-variant-numeric:tabular-nums}
+body[data-screen=arena] .roundcue{width:min(760px,92%);padding:14px 20px;background:linear-gradient(100deg,#102433f5,#0a121bf8 48%,#20182df5);border:1px solid #7c8b97;border-top:3px solid #e5b96f;box-shadow:0 12px 40px #0009}
+#roundcue #cuetag{font-size:11px;letter-spacing:.17em}
+#roundcue #cuetitle{font-size:clamp(23px,3vw,38px);line-height:1.1;text-transform:uppercase;font-weight:900}
+#roundcue #cuedetail{font-size:14px;color:#dde7ee}
+#roundcue .lanetrack{gap:5px}
+#roundcue .lanetrack span{min-height:32px;display:grid;place-items:center;background:#101c27;font-size:12px}
+#roundcue .lanetrack span[data-outcome="1"]{background:#153a48;color:#8ae6f5;border-color:#5fbed5}
+#roundcue .lanetrack span[data-outcome="2"]{background:#36254c;color:#e0c7ff;border-color:#aa89dd}
+#roundcue .lanetrack span[data-outcome="0"]{background:#302c22;color:#f1d5a0;border-color:#b7a173}
+#roundcue[data-stage="summary"]{border-top-color:#ffd38b}
+#roundcue[data-stage="summary"] #cuetitle{font-size:clamp(34px,5vw,58px);color:#ffe1a7}
+#planner #round-review{order:1;display:flex;flex-wrap:wrap;gap:6px;margin:0 24px 10px;padding:9px 12px;background:#101c27;border:1px solid #53616d}
+#planner #round-review[hidden]{display:none!important}
+#round-review .recapheading{flex:1 0 100%;font-weight:800;font-size:11px;color:#f4cb87;letter-spacing:.1em}
+#round-review .recaplane{flex:1 1 90px;padding:6px 8px;text-align:center;border:1px solid #596775;background:#0e1720;font-size:11px;font-weight:800}
+#round-review .recaplane[data-outcome="1"]{color:#8ae6f5;border-color:#5fbed5}
+#round-review .recaplane[data-outcome="2"]{color:#e0c7ff;border-color:#aa89dd}
+#round-review .recaplane[data-outcome="0"]{color:#f1d5a0;border-color:#b7a173}
+#planner .movefield{min-width:0}
+#planner .movetile{min-height:50px}
+#planner .orderhead{grid-template-columns:58px minmax(0,1fr)}
+#planner .orderhead .orderportrait{width:58px;height:58px;grid-row:1/3}
+#planner .orderhead .roleidentity{grid-column:2}
+#planner .orderhead .lane{grid-column:2;grid-row:2}
+#planner .formationpanel .formations button{letter-spacing:.08em}
+#planner .lock{box-shadow:inset 0 1px #efc98a80,0 3px 14px #0004}
+@media(max-width:850px){#planner #round-review{margin:0 14px 8px}#planner .orderhead .orderportrait{width:38px;height:38px}#arena-fullscreen{top:8px;right:10px;width:36px;height:36px}body[data-screen=arena] .stagebadge{margin-right:42px}#roundcue .lanetrack span{font-size:10px}}
+@media(max-height:760px) and (min-width:851px){#planner .movetile{min-height:42px}#planner .ordercard{padding:6px 9px}#planner .orderhead .orderportrait{width:46px;height:46px}#planner .paneltitle{padding:10px 20px}#planner .instructions{padding:8px 24px}}
+`;
+document.head.appendChild(css);
+const fs=document.createElement('button');fs.type='button';fs.id='arena-fullscreen';fs.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M3 15v6h6M21 15v6h-6"/></svg>';
+const syncFS=()=>{const full=!!document.fullscreenElement;fs.title=full?'Exit fullscreen':'Enter fullscreen';fs.setAttribute('aria-label',fs.title);fs.setAttribute('aria-pressed',String(full));};
+syncFS();
+if(document.fullscreenEnabled){stage.append(fs);fs.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){fs.title='Fullscreen unavailable in this browser';}syncFS();});document.addEventListener('fullscreenchange',syncFS);}
+const review=document.createElement('div');review.id='round-review';review.hidden=true;review.setAttribute('aria-label','Previous round lane outcomes');planner.insertBefore(review,$('orders'));
+const tracker=$('lanetrack');
+let prior=[];
+function readTrack(){return [...tracker.querySelectorAll('[data-outcome]')].map(n=>({text:n.textContent,outcome:n.dataset.outcome}));}
+function showRecap(){const hasPrevious=!$('previousround').hidden;review.replaceChildren();review.hidden=!hasPrevious||prior.length!==3;if(review.hidden)return;const heading=document.createElement('div');heading.className='recapheading';heading.textContent='PREVIOUS ROUND / LANE OUTCOMES';review.append(heading);for(const l of prior){const node=document.createElement('div');node.className='recaplane';node.dataset.outcome=l.outcome;node.textContent=l.text;review.append(node);}}
+new MutationObserver(()=>{const tag=$('cuetag').textContent;cue.dataset.stage=tag.includes('COMPLETE')?'summary':'exchange';if(cue.dataset.stage==='summary'){const lanes=readTrack();if(lanes.length===3)prior=lanes;}}).observe(cue,{subtree:true,childList:true,characterData:true});
+new MutationObserver(()=>{if(!overlay.hidden)showRecap();}).observe(overlay,{attributes:true,attributeFilter:['hidden']});
+new MutationObserver(()=>{if(document.body.dataset.screen==='hub'){prior=[];review.hidden=true;}}).observe(document.body,{attributes:true,attributeFilter:['data-screen']});
 })();
