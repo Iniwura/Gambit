@@ -99,7 +99,7 @@ document.getElementById('hideplan').setAttribute('title','View arena without com
 document.getElementById('hideplan').setAttribute('aria-label','View arena without committing');
 document.getElementById('planmessage').textContent='Local practice · no wallet required';
 enhance();
-const status=document.getElementById('status');if(status){const badge=document.createElement('span');badge.textContent=' · REVIEW V19';status.after(badge);}
+const status=document.getElementById('status');if(status){const badge=document.createElement('span');badge.textContent=' · REVIEW V20';status.after(badge);}
 window.addEventListener('resize',()=>{},{passive:true});
 })();
 
@@ -163,6 +163,154 @@ function showRecap(){const hasPrevious=!$('previousround').hidden;review.replace
 new MutationObserver(()=>{const tag=$('cuetag').textContent;cue.dataset.stage=tag.includes('COMPLETE')?'summary':'exchange';if(cue.dataset.stage==='summary'){const lanes=readTrack();if(lanes.length===3)prior=lanes;}}).observe(cue,{subtree:true,childList:true,characterData:true});
 new MutationObserver(()=>{if(!overlay.hidden)showRecap();}).observe(overlay,{attributes:true,attributeFilter:['hidden']});
 new MutationObserver(()=>{if(document.body.dataset.screen==='hub'){prior=[];review.hidden=true;}}).observe(document.body,{attributes:true,attributeFilter:['data-screen']});
+})();
+
+/* V20 tactical planning interface */
+(function plannerV20(){
+'use strict';
+const $=id=>document.getElementById(id),planner=$('planner'),orders=$('orders'),overlay=$('planningoverlay'),formations=$('formations');
+if(!planner||!orders||!overlay||!formations)return;
+const style=document.createElement('style');
+style.textContent=`
+body[data-screen=arena] #planningoverlay{background:radial-gradient(ellipse at 50% 45%,#050b1266,#04090edb);padding:12px;backdrop-filter:blur(3px)}
+body[data-screen=arena] #planningoverlay #planner{width:min(1110px,96vw);max-height:calc(100dvh - 24px);border:1px solid #72664e;border-top:2px solid #dbb477;background:linear-gradient(155deg,#202b36fa,#101923fd 46%,#0b131c);box-shadow:0 25px 90px #000c;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));padding:0;gap:0}
+body[data-screen=arena] #planner .paneltitle{padding:15px 22px 12px;background:linear-gradient(90deg,#c29b5f13,transparent 58%);border-bottom:1px solid #4e5459;gap:12px}
+#planner .paneltitle .diamond{font-size:24px;color:#e5b873}
+#planner #plantitle{font-size:clamp(22px,2.8vw,32px);letter-spacing:.055em;line-height:1.1}
+#planner #planstate{margin-left:auto;border:0;background:#d6b16b16;color:#f6d49b;letter-spacing:.1em;font-size:10px}
+#planner #hideplan{flex:0 0 auto}
+#planner .instructions{font-size:13px;padding:9px 22px;color:#b6c2cd;line-height:1.4}
+#planner .formationpanel{margin:0 22px 12px;padding:0 0 9px;border:0;border-bottom:1px solid #414e58}
+#planner .formationpanel .sectionlabel{margin-bottom:8px}
+#planner .formationpanel .formations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#planner .formationpanel .formations button{min-width:0;min-height:54px;display:flex;flex-direction:column;gap:5px;padding:6px 8px;border:0;border-bottom:2px solid #50616f;background:#182531;box-shadow:none;font-size:13px}
+#planner .formationpanel .formations button.selected{border:0;border-bottom:2px solid #e3b873;background:linear-gradient(100deg,#70502d77,#352f22);color:#ffdfab}
+#planner .formations .v20-formationname{font-weight:900;letter-spacing:.12em}
+#planner .formations .v20-lanes{display:flex;gap:4px;align-items:center;width:100%;justify-content:center}
+#planner .formations .v20-lanes span{flex:0 1 auto;padding:3px 6px;background:#0c1620a0;border-radius:2px;color:#cbd6df;font-size:10px;white-space:nowrap;letter-spacing:.035em}
+#planner .formations .v20-lanes .scout{color:#9ae6ed}
+#planner .formations .v20-lanes .guardian{color:#efcb92}
+#planner .formations .v20-lanes .striker{color:#e4b6cc}
+#planner #orders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 22px 10px;order:3;align-items:stretch}
+#planner #orders .ordercard{display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0;padding:0;background:linear-gradient(160deg,#263643,#14212d 55%,#101a25);border:0;border-top:2px solid var(--role-accent);border-radius:0;overflow:hidden}
+#planner .ordercard.scout{--role-accent:#8adce6}
+#planner .ordercard.guardian{--role-accent:#eac07a}
+#planner .ordercard.striker{--role-accent:#dca4c4}
+#planner #orders .orderhead{display:grid;grid-template-columns:72px minmax(0,1fr);grid-template-rows:auto auto;gap:3px 10px;padding:11px 12px 9px;margin:0;align-items:center;background:linear-gradient(100deg,#ffffff08,transparent)}
+#planner #orders .orderportrait{width:72px;height:72px;grid-row:1/3;object-fit:cover;border:0;border-bottom:2px solid var(--role-accent);background:#111b25}
+#planner #orders .roleidentity{grid-column:2;grid-row:1;align-self:end}
+#planner .roleidentity b{font-size:16px;color:#f2f6fa;letter-spacing:.04em}
+#planner .roleidentity small{color:var(--role-accent);font-size:12px}
+#planner #orders .lane{grid-column:2;grid-row:2;align-self:start;justify-self:start;padding:3px 7px;font-size:10px;color:#a4b2bf;background:#0f1b26;border:0}
+#planner #orders .orderfields{display:flex;flex-direction:column;gap:8px;padding:8px 12px 11px}
+#planner .movecaption{font-size:10px;letter-spacing:.09em;color:#b8c6d1;margin-bottom:4px}
+#planner .movechoices{gap:4px}
+#planner #orders .movetile{min-height:49px;padding:6px 2px 5px;gap:2px;border:0;border-bottom:2px solid #43515d;background:#0c1721;color:#a7b5c1;font-size:10px;box-shadow:none}
+#planner #orders .movetile svg{width:20px;height:20px}
+#planner #orders .movetile[aria-pressed=true]{color:var(--action);background:linear-gradient(150deg,#344451,#202d39);border-bottom-color:var(--action);box-shadow:inset 0 0 0 1px var(--action)}
+#planner #orders .movetile[aria-pressed=true]::after{content:'✓';position:absolute;right:4px;top:2px;font-size:10px;color:var(--action)}
+#planner #orders .movetile:hover:not(:disabled){background:#344452}
+#planner #orders .movetile:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+#planner .v20-brief{display:flex;flex-direction:column;gap:5px;margin-top:auto;padding:9px 12px 12px;background:#0b151fb0;border-top:1px solid #4d596144}
+#planner .v20-brief .v20-ordertext{color:#e9edf2;line-height:1.4;font-size:12px;font-weight:650;min-height:34px}
+#planner .v20-brief .v20-roletext{font-size:10px;color:#b6c3ce;line-height:1.35;min-height:28px}
+#planner #v20-rules{order:2;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 22px 9px;color:#b8c7d0;font-size:11px}
+#planner #v20-rules strong{color:#e3bd80;font-size:10px;letter-spacing:.08em;margin-right:4px}
+#planner #v20-rules span{padding:3px 6px;background:#152330}
+#planner #v20-rules b{font-weight:800}
+#planner #round-review{margin:0 22px 8px;display:flex;gap:4px;padding:6px 8px;background:#111e29;border:0}
+#planner #round-review .recapheading{flex:1 1 100%;font-size:10px}
+#planner #round-review .recaplane{padding:4px 6px;border:0;border-bottom:1px solid #50616f}
+#planner #previousround:not([hidden]){margin:0 22px 6px;font-size:11px;padding:5px 8px}
+#planner #lock.lock{order:4;position:sticky;bottom:0;z-index:3;align-self:stretch;flex-shrink:0;min-height:48px;margin:0 22px!important;width:calc(100% - 44px)!important;max-width:calc(100% - 44px)!important;border:0;border-top:1px solid #f3d29b;background:linear-gradient(95deg,#8a5c2b,#bc8c47 55%,#795128);color:#fff7e5;box-shadow:0 -8px 18px #0c141caa;font-size:14px;letter-spacing:.11em}
+#planner #planmessage{order:5;padding:7px 22px 10px;font-size:10px}
+#planner #v20-summary{order:3;margin:0 22px 8px;text-align:right;color:#d6b882;font-size:11px;letter-spacing:.07em}
+@media(min-width:851px) and (max-height:760px){
+#planner #orders .orderhead{padding:7px 10px;grid-template-columns:51px minmax(0,1fr)}
+#planner #orders .orderportrait{width:51px;height:51px}
+#planner #orders .orderfields{gap:5px;padding:5px 10px 7px}
+#planner #orders .movetile{min-height:40px;padding:3px 2px}
+#planner #orders .movetile svg{width:16px;height:16px}
+#planner .v20-brief{padding:6px 10px 8px}
+#planner .v20-brief .v20-ordertext{min-height:0;font-size:11px}
+#planner .v20-brief .v20-roletext{min-height:0}
+#planner .formationpanel{margin-bottom:7px}
+#planner .formationpanel .formations button{min-height:44px}
+}
+@media(max-width:850px){
+body[data-screen=arena] #planningoverlay{padding:6px}
+body[data-screen=arena] #planningoverlay #planner{width:100%;max-height:calc(100dvh - 12px);clip-path:none}
+#planner #orders{grid-template-columns:1fr;gap:9px;padding:0 12px 9px}
+#planner #orders .orderhead{grid-template-columns:48px minmax(0,1fr) auto;grid-template-rows:1fr;padding:8px 10px}
+#planner #orders .orderportrait{width:48px;height:48px;grid-row:1}
+#planner #orders .roleidentity{grid-row:1;align-self:center}
+#planner #orders .lane{grid-row:1;grid-column:3;align-self:center}
+#planner #orders .orderfields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px 10px 8px}
+#planner #orders .movetile{min-height:44px;font-size:9px}
+#planner #orders .movetile svg{width:17px;height:17px}
+#planner .v20-brief{padding:7px 10px;gap:2px}
+#planner .v20-brief .v20-ordertext,#planner .v20-brief .v20-roletext{min-height:0}
+#planner .formationpanel,#planner #v20-rules,#planner #v20-summary,#planner #round-review,#planner #previousround:not([hidden]){margin-left:12px;margin-right:12px}
+#planner .formations .v20-lanes{gap:2px}
+#planner .formations .v20-lanes span{font-size:9px;padding:3px 4px}
+#planner #lock.lock{margin:0 12px!important;width:calc(100% - 24px)!important;max-width:calc(100% - 24px)!important}
+#planner .instructions{padding:8px 12px}
+}
+@media(max-width:480px){
+#planner #orders .orderfields{grid-template-columns:1fr}
+#planner #orders .movefield{display:grid;grid-template-columns:82px minmax(0,1fr);align-items:center;gap:5px}
+#planner .movecaption{margin:0;font-size:10px}
+#planner #orders .movetile{min-height:44px;flex-direction:row;gap:3px;font-size:10px}
+#planner #orders .movetile svg{width:16px;height:16px}
+#planner .formations .v20-lanes span{padding:2px 3px;font-size:8px}
+#planner #v20-rules{gap:4px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){#planner *{animation:none!important;transition:none!important}}
+`;
+document.head.append(style);
+$('plantitle').textContent='TACTICAL ORDERS';
+planner.querySelector('.instructions').textContent='Choose a formation, then program each fighter. The response replaces the opening only if the enemy chooses your trigger.';
+$('hideplan').title='Inspect arena — keep your orders';$('hideplan').setAttribute('aria-label','Inspect arena without locking orders');
+const rule=document.createElement('div');rule.id='v20-rules';rule.innerHTML='<strong>COUNTER SYSTEM</strong><span><b>Strike</b> beats Flank</span><span><b>Guard</b> beats Strike</span><span><b>Flank</b> beats Guard</span>';planner.insertBefore(rule,orders);
+const summary=document.createElement('div');summary.id='v20-summary';summary.setAttribute('aria-live','polite');planner.insertBefore(summary,$('lock'));
+const layouts={Hold:['scout','guardian','striker'],Pivot:['guardian','striker','scout'],Feint:['striker','scout','guardian']};
+const names={scout:'AET',guardian:'VAN',striker:'RON'};
+for(const button of formations.querySelectorAll('[data-formation]')){
+ const key=button.dataset.formation;if(!layouts[key])continue;
+ const label=document.createElement('span');label.className='v20-formationname';label.textContent=key;
+ const map=document.createElement('span');map.className='v20-lanes';map.setAttribute('aria-hidden','true');
+ layouts[key].forEach((r,i)=>{const slot=document.createElement('span');slot.className=r;slot.textContent=`${i+1} ${names[r]}`;map.append(slot);});
+ button.replaceChildren(label,map);
+ button.setAttribute('aria-label',key+' formation: '+layouts[key].map((r,i)=>'lane '+(i+1)+' '+r).join(', '));
+}
+const roles={scout:'Scout + Striker wins add 1 mark bonus.',guardian:'A Guardian win blocks 1 enemy Striker bonus.',striker:'A Striker win adds 1 breach bonus.'};
+const title=['01 · OPENING','02 · IF ENEMY OPENS','03 · RESPOND'];
+const moveSet=new Set(['Strike','Guard','Flank']);
+function refresh(){
+ let valid=0;
+ for(const card of orders.querySelectorAll('.ordercard')){
+  const selects=[...card.querySelectorAll('select')];if(selects.length!==3)continue;
+  card.querySelectorAll('.movecaption').forEach((node,i)=>{if(title[i]&&node.textContent!==title[i])node.textContent=title[i];});
+  let box=card.querySelector('.v20-brief');
+  if(!box){box=document.createElement('div');box.className='v20-brief';const order=document.createElement('div');order.className='v20-ordertext';const role=document.createElement('div');role.className='v20-roletext';box.append(order,role);card.append(box);}
+  const [base,trigger,response]=selects.map(n=>n.value);
+  const role=Object.keys(roles).find(k=>card.classList.contains(k));
+  const line=`Open with ${base}. If enemy opens with ${trigger}, use ${response} instead.`;
+  const roleLine=roles[role]||'';
+  const a=box.querySelector('.v20-ordertext'),b=box.querySelector('.v20-roletext');
+  if(a.textContent!==line)a.textContent=line;if(b.textContent!==roleLine)b.textContent=roleLine;
+  if(selects.every(n=>moveSet.has(n.value)))valid++;
+ }
+ const formation=formations.querySelector('[aria-pressed="true"]')?.dataset.formation||'Hold';
+ const line=`${valid}/3 FIGHTERS PROGRAMMED · ${formation.toUpperCase()}`;
+ if(summary.textContent!==line)summary.textContent=line;
+}
+orders.addEventListener('change',refresh);
+new MutationObserver(refresh).observe(orders,{childList:true,subtree:true});
+new MutationObserver(refresh).observe(formations,{attributes:true,attributeFilter:['aria-pressed'],subtree:true});
+new MutationObserver(()=>{if(!overlay.hidden){refresh();planner.scrollTop=0;}}).observe(overlay,{attributes:true,attributeFilter:['hidden']});
+$('lock').textContent='LOCK ORDERS  ›';$('lock').setAttribute('aria-label','Confirm and lock all three fighters’ orders');
+refresh();
 })();
 
 /* V10: cinematic local round director */
@@ -585,4 +733,4 @@ function patchCombat(){
  const tag=s=>'<script type="module">'+s.replace(/<\/script/gi,'<\\/script')+'<\/script>';
  document.write(tag(a)+tag(u)+'<!--');
 }
-try{patchCombat()}catch(e){console.error('V19 baseline patch failed; retaining original review',e);const n=document.getElementById('status');if(n){const b=document.createElement('span');b.style.color='#ffb589';b.textContent=' · COMBAT UPDATE FAILED: '+e.message;n.after(b);}}
+try{patchCombat()}catch(e){console.error('V20 baseline patch failed; retaining original review',e);const n=document.getElementById('status');if(n){const b=document.createElement('span');b.style.color='#ffb589';b.textContent=' · COMBAT UPDATE FAILED: '+e.message;n.after(b);}}
