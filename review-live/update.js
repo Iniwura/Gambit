@@ -99,7 +99,7 @@ document.getElementById('hideplan').setAttribute('title','View arena without com
 document.getElementById('hideplan').setAttribute('aria-label','View arena without committing');
 document.getElementById('planmessage').textContent='Local practice · no wallet required';
 enhance();
-const status=document.getElementById('status');if(status){const badge=document.createElement('span');badge.textContent=' · REVIEW V18';status.after(badge);}
+const status=document.getElementById('status');if(status){const badge=document.createElement('span');badge.textContent=' · REVIEW V19';status.after(badge);}
 window.addEventListener('resize',()=>{},{passive:true});
 })();
 
@@ -336,6 +336,75 @@ function guardAt(p,t,f){
  p.a.clipClock=null;p.a.action.time=Math.min(p.a.action.getClip().duration-.001,pos);p.a.mixer.update(0);
 }
 
+// V19: paired staging and brief impact holds. All inputs are presentation-only.
+function staging(p,f,t){
+ const attacker=p===f.pair[f.attack],op=f.pair[1-f.pair.indexOf(p)],ranged=f.pair[f.attack].a.role===1;
+ const flank=attacker&&p.move===2&&f.win>=0,guard=f.guardWin&&!attacker;
+ const entry=flank?1.52:guard?1.48:f.variant===1?1.18:1.30;
+ const progress=smooth(t/entry),back=smooth((t-6.2)/1.3),active=1-back;
+ const near=f.hold?3.65:ranged?(attacker?3.45:2.45):guard?1.22:attacker?.86:1.04;
+ const side=p.a.side,sign=f.variant===1?-1:1;
+ let x=-side*(5.5-near)*progress*active,z=0,lean=0;
+ // The flank uses a sustained lateral route, not a momentary decorative sidestep.
+ if(flank){const arc=smooth(t/.85)*(1-smooth((t-3.35)/1.6));z=sign*(ranged?1.20:.98)*arc*active;}
+ if(!attacker&&f.win>=0&&op.move===2){z=-sign*.28*smooth((t-.7)/1.1)*(1-smooth((t-4.4)/1.2))*active;}
+ if(f.hold){z=side*.26*Math.sin(Math.PI*progress)*active;}
+ const ev=f.schedule[f.beats];if(ev&&t>1&&t<5.65&&f.win>=0){
+  const until=ev.at-t,wind=Math.max(0,1-Math.abs(until-.28)/.24),drive=Math.max(0,1-Math.abs(until-.01)/.16);
+  if(attacker){x+=side*(ranged?.035:.20)*wind-side*(ranged?.055:.34)*drive;lean+=side*(.055*wind-.10*drive);}
+  if(guard){x-=side*.22*drive;lean+=side*.065*drive;}
+ }
+ const age=t-p.recoil,hit=age>=0&&age<.78?Math.sin(Math.PI*Math.min(1,age/.78))*Math.exp(-age*.55):0;
+ const final=p.decisive===true,heavy=final?(guard?.22:.88):(guard?.13:.45);
+ x+=side*heavy*hit;lean-=side*(guard?.04:final?.20:.10)*hit;
+ return {x,z,lean,y:guard?-.045:final?.055*hit:0,progress,back};
+}
+function applyStage(p,f,t){
+ const a=p.a,m=staging(p,f,t);a.o.position.copy(p.home);a.o.position.add(V(m.x,m.y,m.z));a.o.rotation.copy(p.rotation);a.o.rotation.z+=m.lean;
+ a.contact.position.copy(p.contact).add(V(m.x,0,m.z));
+}
+function facePair(f,t){
+ const recover=smooth((t-6.2)/1.3),turn=smooth(t/.62)*(1-recover);
+ for(const [i,p] of f.pair.entries()){
+ const q=f.pair[1-i],dx=q.a.contact.position.x-p.a.contact.position.x,dz=q.a.contact.position.z-p.a.contact.position.z;
+ const heading=Math.atan2(dx,dz),base=p.rotation.y;
+ const diff=Math.atan2(Math.sin(heading-base),Math.cos(heading-base));
+ p.a.o.rotation.y=base+diff*turn;
+ }
+}
+function strikePoint(a,chest){
+ if(a.role===2){const sword=a.o.getObjectByName('sword.R');if(sword){const hilt=sword.getWorldPosition(V(0,0,0)),tip=sword.localToWorld(V(-1.72,7.41,-1.47)),ray=tip.clone().sub(hilt);return hilt.addScaledVector(ray,THREE.MathUtils.clamp(chest.clone().sub(hilt).dot(ray)/Math.max(.0001,ray.lengthSq()),0,1));}}
+ const r=anchor(a,['hand.R']),left=anchor(a,['hand.L']);return r.distanceToSquared(chest)<left.distanceToSquared(chest)?r:left;
+}
+function guardPoint(a){
+ if(a.role===2){const n=a.o.getObjectByName('sword.R');if(n){const h=n.getWorldPosition(V(0,0,0)),tip=n.localToWorld(V(-1.72,7.41,-1.47));return h.lerp(tip,.33);}}
+ return anchor(a,['forearm.L','hand.L']).lerp(anchor(a,['chest']),.18);
+}
+function contactAssist(f,t){
+ // Small correction only near melee contact; never move the defender's root to fake a hit.
+ const next=f.schedule[f.beats];if(!next||f.hold||next.at-t>.12||next.at<t-.065)return;
+ const p=f.pair[next.i],q=f.pair[1-next.i];if(p.a.role===1)return;
+ const goal=f.guardWin||f.win<0?guardPoint(q.a):anchor(q.a,['chest']);
+ const hit=strikePoint(p.a,goal),delta=goal.clone().sub(hit);delta.y=0;
+ if(!Number.isFinite(delta.lengthSq())||delta.lengthSq()<.0001)return;
+ const max=f.guardWin?.40:.34;const weight=smooth(1-Math.abs(next.at-t)/.13);
+ delta.setLength(Math.min(max,delta.length())*weight);
+ p.a.o.position.add(delta);p.a.contact.position.add(delta);p.a.o.updateMatrixWorld(true);
+}
+function freezeContact(p,seconds){
+ const a=p.a;if(!a.action||!Number.isFinite(a.clipClock)||a.clipLoop)return;
+ p.freeze={action:a.action,time:a.action.time,until:clock+seconds,seconds};
+}
+function syncPose(p){
+ const a=p.a;if(!a.action||!Number.isFinite(a.clipClock))return;
+ const d=a.action.getClip().duration;if(!(d>0))return;
+ if(p.freeze){
+ if(p.freeze.action!==a.action)p.freeze=null;
+ else if(clock<p.freeze.until){a.action.time=p.freeze.time;a.mixer.update(0);return;}
+ else{a.clipClock+=p.freeze.seconds;p.freeze=null;}
+ }
+ const elapsed=Math.max(0,(clock-a.clipClock)*(a.clipSpeed||1));a.action.time=a.clipLoop?elapsed%d:Math.min(d-.0001,elapsed);a.mixer.update(0);
+}
 function combatAccent(on,x=0,z=0,side=0){
  if(!combatLight){combatLight=new THREE.PointLight(0xffc991,0,8,2);scene.add(combatLight);}
  combatLight.position.set(x,4.2,z+1.9);
@@ -349,7 +418,7 @@ function getFX(){if(fx)return fx;const g=new THREE.Group();scene.add(g);const ge
  const arc=new THREE.Line(arcGeo,new THREE.LineBasicMaterial({color:0xffdfae,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));arc.frustumCulled=false;g.add(arc);
  g.visible=false;return fx={g,sparks,flash,tracer,shield,muzzle,arc,at:0,origin:V(0,0,0),dirs:[],mode:'',ranged:false,melee:false};}
 function anchor(a,names){a.o.updateMatrixWorld(true);for(const name of names){const n=a.o.getObjectByName(name);if(n)return n.getWorldPosition(V(0,0,0));}return a.contact.position.clone().add(V(0,1.5,0));}
-function impact(a,b,blocked){const e=getFX();e.g.visible=true;e.at=clock;e.mode=blocked?'guard':'hit';e.ranged=a.role===1;const chest=anchor(b,['chest']);if(blocked){const brace=anchor(b,b.role===2?['sword.R','forearm.R']:['forearm.L','hand.L']);chest.lerp(brace,.75);}e.origin.copy(chest);e.melee=a.role!==1;
+function impact(a,b,blocked){const e=getFX();e.g.visible=true;e.at=clock;e.mode=blocked?'guard':'hit';e.ranged=a.role===1;const chest=anchor(b,['chest']);if(blocked)chest.copy(guardPoint(b));e.origin.copy(chest);e.melee=a.role!==1;
  // Use the actual pose's nearer hand, or the blade bone and a bind-space blade point.
  // Blade endpoint sampled from vertices weighted to sword.R in the original RONIN GLB.
  if(e.melee){
@@ -358,11 +427,11 @@ function impact(a,b,blocked){const e=getFX();e.g.visible=true;e.at=clock;e.mode=
  if(a.role===2){const sword=a.o.getObjectByName('sword.R');if(sword){const tip=sword.localToWorld(V(-1.72,7.41,-1.47));const hilt=sword.getWorldPosition(V(0,0,0));const ray=tip.clone().sub(hilt);const q=THREE.MathUtils.clamp(chest.clone().sub(hilt).dot(ray)/Math.max(.0001,ray.lengthSq()),0,1);p=hilt.clone().addScaledVector(ray,q);}}
  const gap=p.distanceTo(chest);
  // Keep sparks on the defender's front surface, not in its skeleton.
- const normal=p.clone().sub(chest).normalize();e.origin.addScaledVector(normal,Math.min(.34,gap*.4));
+ const normal=p.clone().sub(chest).normalize();e.origin.addScaledVector(normal,Math.min(.24,gap*.32));
  const attr=e.arc.geometry.attributes.position;
  for(let i=0;i<12;i++){const u=i/11,q=p.clone().lerp(e.origin,u);q.y+=Math.sin(u*Math.PI)*(a.role===2?.32:.12);attr.setXYZ(i,q.x,q.y,q.z);}attr.needsUpdate=true;
  }e.dirs=Array.from({length:24},()=>V((Math.random()-.5)*2,Math.random()*1.8,(Math.random()-.5)*1.6));e.flash.position.copy(e.origin);e.shield.position.copy(e.origin);e.shield.rotation.set(0,Math.PI/2,0);if(e.ranged){const p=anchor(a,['Muzzle_Rifle','rifle.R','hand.R']);e.muzzle.position.copy(p);const attr=e.tracer.geometry.attributes.position;attr.setXYZ(0,p.x,p.y,p.z);attr.setXYZ(1,e.origin.x,e.origin.y,e.origin.z);attr.needsUpdate=true;sfx('shot',a.side*.63);}if(blocked)sfx('guard',b.side*.5);else if(!e.ranged)sfx(a.role===2?'blade':'punch',b.side*.4);else sfx('armor',b.side*.5,.48);}
-function updateFX(){if(!fx?.g.visible)return;const t=clock-fx.at;if(t>.62){fx.g.visible=false;return;}const attr=fx.sparks.geometry.attributes.position;for(let i=0;i<24;i++){const d=fx.dirs[i];attr.setXYZ(i,fx.origin.x+d.x*t*2.8,fx.origin.y+d.y*t*2.8-t*t*3,fx.origin.z+d.z*t*2.8);}attr.needsUpdate=true;fx.sparks.material.opacity=Math.max(0,1-t/.53);fx.flash.material.opacity=Math.max(0,.8-t*5);fx.tracer.material.opacity=fx.ranged?Math.max(0,1-t*6):0;fx.muzzle.material.opacity=fx.ranged?Math.max(0,1-t*9):0;fx.shield.material.opacity=fx.mode==='guard'?Math.max(0,.9-t*1.7):0;fx.shield.scale.setScalar(1+t*.6);fx.arc.material.opacity=fx.melee?Math.max(0,.55-t*4):0;}
+function updateFX(){if(!fx?.g.visible)return;const t=clock-fx.at;if(t>.62){fx.g.visible=false;return;}const attr=fx.sparks.geometry.attributes.position;for(let i=0;i<24;i++){const d=fx.dirs[i];attr.setXYZ(i,fx.origin.x+d.x*t*2.8,fx.origin.y+d.y*t*2.8-t*t*3,fx.origin.z+d.z*t*2.8);}attr.needsUpdate=true;fx.sparks.material.opacity=Math.max(0,1-t/.53);fx.flash.material.opacity=Math.max(0,.8-t*5);fx.tracer.material.opacity=fx.ranged?Math.max(0,1-t*6):0;fx.muzzle.material.opacity=fx.ranged?Math.max(0,1-t*9):0;fx.shield.material.opacity=fx.mode==='guard'?Math.max(0,.9-t*1.7):0;fx.shield.scale.setScalar(1+t*.6);fx.arc.material.opacity=fx.melee?Math.max(0,.32-t*4):0;}
 function playClip(a,name,loop=false,speed=1,restart=false){if(!a.mixer)return;const c=a.clips.find(x=>x.name===name)||a.clips.find(x=>x.name==='Sentinel');if(!c)return;const old=a.action||a.idle,action=a.mixer.clipAction(c);if(!restart&&old===action&&action.isRunning())return;action.reset();action.enabled=true;action.setEffectiveWeight(1);action.setEffectiveTimeScale(speed);action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;action.play();if(old&&old!==action)old.crossFadeTo(action,.13,false);a.action=action;a.clipClock=performance.now()/1000;a.clipSpeed=speed;a.clipLoop=loop;}
 function reset(a){a.mixer?.stopAllAction();a.action=null;a.clipClock=null;a.idle?.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();}
 function getLabels(){if(labels)return labels;const host=document.createElement('div');host.id='combat-actor-labels';$('stage').append(host);return labels=[-1,1].map(side=>{const n=document.createElement('div');n.className='fighter-tag';n.style.setProperty('--team',side===-1?'#81e7f7':'#d7b4ff');const name=document.createElement('b'),state=document.createElement('strong');n.append(name,state);n.hidden=true;host.append(n);return {n,name,state};});}
@@ -388,8 +457,8 @@ if(phase!==f.phase){
   else if(f.win<0){for(const p of f.pair)mark(p,'CLASH','attack');}
   else{mark(att,att.move===2?'FLANK ATTACK':'ATTACKING','attack');mark(def,def.move===1?'GUARDING':'BRACING',def.move===1?'block':'ready');playClip(def.a,guards[def.a.role],false,1,true);}
  }
- if(phase===2){for(const p of f.pair){const winner=f.win>=0&&p===f.pair[f.win];mark(p,f.win<0?'STALEMATE':winner?'EXCHANGE WON':'RECOVERING',winner?'attack':'ready');}}
- if(phase===3){for(const p of f.pair){mark(p,'REGROUPING');playClip(p.a,'Run',true,.85);}}
+ if(phase===2){for(const p of f.pair){const winner=f.win>=0&&p===f.pair[f.win];mark(p,f.win<0?'STALEMATE':winner?'EXCHANGE WON':'RECOVERING',winner?'attack':'ready');if(winner&&p.a.role===2)playClip(p.a,'BladeSalute',false,1.65,true);else if(winner)playClip(p.a,'Sentinel',true,1,true);}}
+ if(phase===3){for(const p of f.pair){mark(p,'REGROUPING');const walk=p.a.clips.some(c=>c.name==='Walk');playClip(p.a,walk?'Walk':'Run',true,walk?1.15:.76,true);}}
  if(phase===4)for(const p of f.pair)playClip(p.a,'Sentinel',true);
 }
 if(!f.hold&&phase<2){for(const [i,p] of f.pair.entries()){
@@ -401,40 +470,29 @@ if(!f.hold&&phase<2){for(const [i,p] of f.pair.entries()){
  }
 }}
 
-for(const p of f.pair){const a=p.a,side=a.side,isAtt=p===att;
-const ranged=att.a.role===1;const near=f.hold?3.9:ranged?(isAtt?3.4:1.6):f.guardWin?(isAtt?.73:1.12):isAtt?.85:1.08;
-const reach=5.5-near,advance=smooth(t/(f.variant===1?1.18:1.3)),back=smooth((t-6.2)/1.3);a.o.position.copy(p.home);a.o.rotation.copy(p.rotation);a.o.position.x-=side*reach*advance*(1-back);
- // Separate ready, attack-facing and recovery silhouettes. Do not alter the rig or original clips.
- const facing=smooth(t/.6)*(1-back);a.o.rotation.y=p.rotation.y+(-side*Math.PI/2-p.rotation.y)*facing;
- if(phase===3){a.o.rotation.y+=side*Math.PI*Math.sin(Math.PI*back);}
- if(phase===1&&f.win>=0){const upcoming=f.schedule[f.beats];
- if(upcoming){const until=upcoming.at-t,wind=Math.max(0,1-Math.abs(until-.30)/.24),drive=Math.max(0,1-Math.abs(until-.025)/.14);
- if(isAtt){a.o.position.x+=side*(ranged?.05:.26)*wind-side*(ranged?.06:.42)*drive;a.o.rotation.z+=side*(.065*wind-.14*drive);}
- else if(f.guardWin){a.o.position.x-=side*.27*drive;a.o.rotation.z+=side*.075*drive;}}
- if(f.guardWin&&!isAtt){a.o.position.y-=.06;const age=t-p.recoil;if(age>=0&&age<.28)a.o.position.x-=side*.12*Math.sin(Math.PI*age/.28);}
-}
-if(isAtt&&p.move===2&&f.win>=0){const sweep=f.variant===1?-1:1;a.o.position.z+=sweep*(Math.sin(Math.PI*advance)*1.12+Math.sin(Math.PI*smooth((t-1.3)/1.4))*.68)*(1-back);}
-const age=t-p.recoil;const blocked=f.guardWin&&p===def;const recoil=age>=0&&age<.68?Math.sin(Math.PI*Math.min(1,age/.68))*Math.exp(-age*.5):0;
-if(recoil){a.o.position.x+=side*(blocked?.18:.66)*recoil;a.o.rotation.z-=side*(blocked?.045:.20)*recoil;a.o.position.y+=blocked?0:.07*recoil;}
-a.contact.position.copy(p.contact);a.contact.position.x+=a.o.position.x-p.home.x;a.contact.position.z+=a.o.position.z-p.home.z;
- // The UI clock and authored clip must not drift when a low-end GPU drops frames.
- if(a.action&&a.clipClock!==null&&Number.isFinite(a.clipClock)){const d=a.action.getClip().duration;if(d>0){const elapsed=Math.max(0,(clock-a.clipClock)*(a.clipSpeed||1));a.action.time=a.clipLoop?elapsed%d:Math.min(d-.0001,elapsed);a.mixer.update(0);}}
- a.o.updateMatrixWorld(true);
+for(const p of f.pair)applyStage(p,f,t);
+facePair(f,t);
+for(const p of f.pair){
+ syncPose(p);p.a.o.updateMatrixWorld(true);
+ const isAtt=p===att;
  if(f.guardWin&&!isAtt&&phase===1)guardAt(p,t,f);
- if((f.guardWin&&!isAtt||f.hold)&&phase<=2)aetherGuard(p,f.pair[isAtt?1-f.attack:f.attack],smooth((t-.55)/.5)*(1-smooth((t-5.65)/.55)));
+ if((f.guardWin&&!isAtt||f.hold)&&phase<=2)aetherGuard(p,f.pair[1-f.pair.indexOf(p)],smooth((t-.55)/.5)*(1-smooth((t-5.65)/.55)));
+ p.a.o.updateMatrixWorld(true);
 }
+contactAssist(f,t);
 // Execute only the selected weapon's cue schedule. A guard draw has no hit.
 while(f.beats<f.schedule.length&&t>=f.schedule[f.beats].at){
  const ev=f.schedule[f.beats++],source=f.pair[ev.i],targetActor=f.pair[1-ev.i];
  f.lastImpact=t;
+ const decisive=f.beats===f.schedule.length;targetActor.decisive=decisive;source.decisive=decisive&&f.guardWin;
  if(f.win<0){impact(source.a,targetActor.a,true);source.recoil=t-.36;targetActor.recoil=t;mark(source,'CLASH','attack');mark(targetActor,'CLASH','attack');}
  else if(f.guardWin){
   impact(att.a,def.a,true);receive(def,t,true);
   att.recoil=t;mark(att,'REPULSED','hit');def.recoil=t-.10;
   // Preserve the offensive clip instead of restarting it at arbitrary timestamps.
-  if(f.beats===f.schedule.length){receive(att,t,false);mark(att,'REPULSED','hit');}
+  if(decisive){receive(att,t,false);att.a.mixer?.update(0);mark(att,'REPULSED','hit');if(att.a.role!==1)freezeContact(att,.065);}
  }else{
-  impact(att.a,def.a,false);receive(def,t,false);
+  impact(att.a,def.a,false);if(decisive&&att.a.role!==1)freezeContact(att,.072);receive(def,t,false);def.a.mixer?.update(0);if(decisive&&att.a.role!==1)freezeContact(def,.052);
   mark(att,att.move===2?'FLANK CONNECTS':'HIT LANDED','attack');
  }
 }
@@ -444,7 +502,9 @@ const reveal=smooth(t/1.5),recover=smooth((t-5.65)/1.8);
 const punch=Math.max(0,1-(t-f.lastImpact)/.32);
 const cameraVariant=[1.45,-1.15,2.35][f.variant];const cx=f.win<0?0:att.a.side*cameraVariant*reveal*(1-recover);
 const midpoint=f.pair[0].a.contact.position.clone().add(f.pair[1].a.contact.position).multiplyScalar(.5);
-cameraTo(V(cx,4.9-(f.variant===2?1.35:.85)*reveal*(1-recover),f.z+(10.5-1.3*reveal*(1-recover))*wide),V(midpoint.x,1.55,midpoint.z),dt,Math.min(70,(46-3*reveal*(1-recover)-1.2*punch)*wide));
+const distance=f.pair[0].a.contact.position.distanceTo(f.pair[1].a.contact.position),focus=reveal*(1-recover),low=f.variant===2?1.45:.8;
+const sweep=focus*(f.guardWin?-.55:att.move===2?.85:.2)*Math.sin(Math.PI*smooth((t-.6)/4.2));
+cameraTo(V(midpoint.x+cx+sweep,4.95-low*focus,midpoint.z+(Math.max(8.35,7.3+distance*.39)+.8*(1-focus))*wide),V(midpoint.x,1.48,midpoint.z),dt,Math.min(70,(46-2.8*focus-1.05*punch)*wide));
 controls.update();showLabels();
 }
 if(winning){const side=winning.side,wide=Math.max(1,1.6/camera.aspect),t=smooth((clock-winning.start)/3.7);if(side){cameraTo(V(-side*(.7+1.6*t),4.5-.5*t,(12.1-.8*t)*wide),V(side*5.2,1.55,0),dt,Math.min(73,(46-2*t)*wide));for(const p of winning.poses)p.a.o.rotation.y=p.rotation.y+(side===-1?-.38:.38)*t;}else cameraTo(V(0,10.4,14.4*wide),V(0,1.2,-.65),dt,Math.min(80,44*wide));}}
@@ -525,4 +585,4 @@ function patchCombat(){
  const tag=s=>'<script type="module">'+s.replace(/<\/script/gi,'<\\/script')+'<\/script>';
  document.write(tag(a)+tag(u)+'<!--');
 }
-try{patchCombat()}catch(e){console.error('V18 baseline patch failed; retaining original review',e);const n=document.getElementById('status');if(n){const b=document.createElement('span');b.style.color='#ffb589';b.textContent=' · COMBAT UPDATE FAILED: '+e.message;n.after(b);}}
+try{patchCombat()}catch(e){console.error('V19 baseline patch failed; retaining original review',e);const n=document.getElementById('status');if(n){const b=document.createElement('span');b.style.color='#ffb589';b.textContent=' · COMBAT UPDATE FAILED: '+e.message;n.after(b);}}
