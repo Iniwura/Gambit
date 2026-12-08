@@ -190,7 +190,7 @@ else {noise(t,.25,.42,1150,'hit');tone(t,105,32,.23,.35,'sine');}
 return true;}catch(e){reason=e.message;status();return false;}}
 toggle.onclick=async()=>{if(enabled&&ctx?.state==='running'){enabled=false;master.gain.value=0;}else{enabled=true;await unlock();if(master)master.gain.value=.75;play('guard');}try{localStorage.setItem('gambit-sfx',enabled?'on':'off')}catch{}status();};
 test.onclick=async()=>{if(await unlock())play('punch');};
-document.addEventListener('pointerdown',()=>{if(enabled&&ctx?.state!=='running')void unlock();},{capture:true,passive:true});document.addEventListener('keydown',()=>{if(enabled&&ctx?.state!=='running')void unlock();},{capture:true});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest?.('#combat-audio')&&enabled&&ctx?.state!=='running')void unlock();},{capture:true,passive:true});document.addEventListener('keydown',e=>{if(!e.target.closest?.('#combat-audio')&&enabled&&ctx?.state!=='running')void unlock();},{capture:true});
 window.GambitReviewAudio={unlock,play,state:()=>ctx?.state??'not-created'};status();
 }
 try{setupCombatAudio()}catch(e){console.error('Audio controls unavailable',e);}
@@ -226,6 +226,7 @@ if(phase!==f.phase){f.phase=phase;if(phase===1){if(f.hold){for(const p of f.pair
 if(phase===2){for(const p of f.pair){const winner=f.win>=0&&p===f.pair[f.win];mark(p,f.win<0?'STALEMATE':winner?'EXCHANGE WON':'RECOVERING',winner?'attack':'ready');}}
 if(phase===3){for(const p of f.pair){mark(p,'REGROUPING');playClip(p.a,'Run',true,.85);}}if(phase===4)for(const p of f.pair)playClip(p.a,'Sentinel',true);}
 if(!f.hold){const beats=f.guardWin?[2.2,3.4,4.9]:[2.35,3.65,4.95];while(f.beats<beats.length&&t>=beats[f.beats]){const idx=f.beats++;if(f.win<0){impact(f.pair[idx%2].a,f.pair[1-idx%2].a,true);f.pair.forEach(p=>{p.recoil=t;mark(p,'CLASH','attack');});}else if(f.guardWin){impact(att.a,def.a,true);receive(def,t,true);receive(att,t,false);if(idx<2){mark(att,'REPULSED','hit');}else mark(att,'BLOCKED','hit');}else{impact(att.a,def.a,false);receive(def,t,false);mark(att,att.move===2?'FLANK CONNECTS':'HIT LANDED','attack');}}}
+if(f.guardWin&&phase===1&&f.beats>0&&f.beats<3&&t-att.recoil>.72&&att.kind==='hit'){mark(att,'ATTACKING','attack');playClip(att.a,strikes[att.a.role],false,1.2,true);sfx('swing');}
 for(const p of f.pair){const a=p.a,side=a.side,isAtt=p===att;
 const ranged=att.a.role===1;const near=f.hold?3.9:ranged?(isAtt?3.4:1.6):isAtt?.85:1.08;
 const reach=5.5-near,advance=smooth(t/1.3),back=smooth((t-6.2)/1.3);a.o.position.copy(p.home);a.o.rotation.copy(p.rotation);a.o.position.x-=side*reach*advance*(1-back);
