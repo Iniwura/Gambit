@@ -99,7 +99,7 @@ document.getElementById('hideplan').setAttribute('title','View arena without com
 document.getElementById('hideplan').setAttribute('aria-label','View arena without committing');
 document.getElementById('planmessage').textContent='Local practice · no wallet required';
 enhance();
-const status=document.getElementById('status');if(status){const badge=document.createElement('span');badge.textContent=' · REVIEW V20';status.after(badge);}
+const status=document.getElementById('status');if(status){const badge=document.createElement('span');badge.textContent=' · REVIEW V21';status.after(badge);}
 window.addEventListener('resize',()=>{},{passive:true});
 })();
 
@@ -311,6 +311,124 @@ new MutationObserver(refresh).observe(formations,{attributes:true,attributeFilte
 new MutationObserver(()=>{if(!overlay.hidden){refresh();planner.scrollTop=0;}}).observe(overlay,{attributes:true,attributeFilter:['hidden']});
 $('lock').textContent='LOCK ORDERS  ›';$('lock').setAttribute('aria-label','Confirm and lock all three fighters’ orders');
 refresh();
+})();
+
+/* V21 Command Hub presentation */
+(function hubV21(){
+'use strict';
+const $=id=>document.getElementById(id),panel=$('hubpanel'),stage=$('stage'),deploy=$('deploy'),learn=$('learn'),strip=$('squadstrip');
+if(!panel||!stage||!deploy||!learn||!strip)return;
+const hero=panel.querySelector('.hero');if(!hero)return;
+panel.querySelector('.eyebrow').textContent='GAMBIT / COMMAND HUB';
+hero.querySelector('.kicker').textContent='REACTOR DIVISION';
+hero.querySelector('h1').innerHTML='SEALED<span class="hub-title-break"> </span>ORDERS<span class="goldperiod">.</span>';
+hero.querySelector('p').textContent='Three fighters. Five rounds. One reactor. Outthink your opponent with conditional orders.';
+panel.querySelector('.hubfacts').hidden=true;
+panel.querySelector('.subtle').textContent='LOCAL PRACTICE · NO WALLET REQUIRED';
+const modes=document.createElement('div');modes.id='hub-modes';
+const label=document.createElement('div');label.className='hub-mode-label';label.textContent='OPERATIONS';modes.append(label);
+const art={arena:'<svg viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12Z M9 8l7 4-7 4Z"/></svg>',academy:'<svg viewBox="0 0 24 24"><path d="m3 6 9-4 9 4v12l-9 4-9-4Z M12 2v20 M3 6l9 5 9-5"/></svg>',blacksite:'<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4Z M8 8h8v8H8Z M12 1v3 M12 20v3 M1 12h3 M20 12h3"/></svg>',records:'<svg viewBox="0 0 24 24"><path d="M5 2h10l4 4v16H5Z M15 2v5h4 M8 11h8 M8 15h8 M8 19h5"/></svg>'};
+function decorate(b,icon,title,detail){b.innerHTML='<span class="hub-mode-icon" aria-hidden="true">'+art[icon]+'</span><span class="hub-mode-copy"><b>'+title+'</b><small>'+detail+'</small></span><span class="hub-mode-arrow" aria-hidden="true">›</span>';}
+decorate(deploy,'arena','ENTER ARENA','Local tactical practice');
+decorate(learn,'academy','ACADEMY','Quick-start guide');
+modes.append(deploy,learn);
+for(const [id,title,detail] of [['blacksite','BLACKSITE','Integration pending'],['records','COMMANDER RECORDS','Online receipts unavailable']]){
+ const b=document.createElement('button');b.type='button';b.className='secondary hub-destination';decorate(b,id,title,detail);
+ // Call the existing handler directly to avoid a second captured synthetic click/audio event.
+ b.addEventListener('click',e=>{const original=$(id);if(typeof original?.onclick==='function')original.onclick.call(original,e);});modes.append(b);
+}
+hero.append(modes);
+const brief=document.createElement('div');brief.id='hub-brief';brief.textContent='SQUAD OPERATIONS  /  03 FIGHTERS  /  05 ROUNDS';panel.append(brief);
+const header=document.querySelector('.top'),mark=document.createElement('div');mark.id='hub-header-mark';mark.textContent='COMMAND / REACTOR DECK';header.insertBefore(mark,header.querySelector('.topright'));
+for(const [i,card] of [...strip.children].entries()){const num=document.createElement('span');num.className='hub-unit-index';num.textContent=String(i+1).padStart(2,'0');card.append(num);}
+const style=document.createElement('style');style.textContent=`
+#hub-header-mark{display:none}
+body[data-screen=hub]{background:#0a1119}
+body[data-screen=hub] #shell{height:100dvh;min-height:0}
+body[data-screen=hub] .top{height:64px;padding:0 clamp(18px,3vw,48px);gap:20px;background:#0d151e;border-bottom:1px solid #735c3b66}
+body[data-screen=hub] .top nav{display:none}
+body[data-screen=hub] #hub-header-mark{display:block;flex:1;text-align:center;color:#91a5b4;font-size:10px;letter-spacing:.19em;font-weight:700}
+body[data-screen=hub] .topright{margin-left:auto}
+body[data-screen=hub] #main{display:grid;grid-template-columns:minmax(285px,29%) minmax(0,1fr);padding:0;gap:0;overflow:hidden;background:#101923}
+body[data-screen=hub] #hubpanel{display:flex;order:0;flex-direction:column;justify-content:safe center;align-items:stretch;gap:12px;padding:clamp(18px,2.7vw,42px);min-height:0;overflow:auto;border:0;border-right:1px solid #56616b55;box-shadow:none;background:linear-gradient(145deg,#1d2a36,#111a24 56%,#0b141d)}
+body[data-screen=hub] #hubpanel>.eyebrow{font-size:10px;color:#e4b977;letter-spacing:.18em}
+body[data-screen=hub] #hubpanel .hero{display:block}
+body[data-screen=hub] #hubpanel .hero .kicker{font-size:10px;letter-spacing:.2em;color:#93a6b5;margin:6px 0 0}
+body[data-screen=hub] #hubpanel h1{font-size:clamp(37px,4.3vw,70px);font-weight:900;line-height:.95;letter-spacing:-.045em;margin:9px 0 16px;color:#f1f2f0}
+body[data-screen=hub] .hub-title-break{display:block}
+body[data-screen=hub] #hubpanel .hero p{font-size:13px;line-height:1.55;color:#b4c2cc;margin:0 0 19px;max-width:33ch}
+body[data-screen=hub] #hubpanel .hubfacts[hidden]{display:none!important}
+body[data-screen=hub] #hub-modes{display:flex;flex-direction:column;gap:5px}
+body[data-screen=hub] .hub-mode-label{font-size:10px;letter-spacing:.17em;color:#889dab;font-weight:800;margin-bottom:4px}
+body[data-screen=hub] #hub-modes button{display:grid;grid-template-columns:26px minmax(0,1fr) 12px;align-items:center;gap:10px;min-height:54px;width:100%;margin:0;padding:9px 12px;text-align:left;letter-spacing:0;border:0;border-left:2px solid #596d7a;border-radius:0;background:linear-gradient(95deg,#243442,#15212c);box-shadow:none;color:#e4e9ee;transition:background .15s,border-color .15s}
+body[data-screen=hub] #hub-modes #deploy{min-height:68px;background:linear-gradient(95deg,#b58140,#805b32);border-left:3px solid #f1d3a4;color:#fff6e7;box-shadow:0 8px 20px #0003}
+body[data-screen=hub] #hub-modes button:hover{background:linear-gradient(95deg,#3e5261,#243643);border-left-color:#d9b579}
+body[data-screen=hub] #hub-modes #deploy:hover{background:linear-gradient(95deg,#c38e4e,#9d713e)}
+body[data-screen=hub] .hub-mode-icon{display:grid;place-items:center;width:26px;height:26px;color:#d3ae78}
+body[data-screen=hub] #deploy .hub-mode-icon{color:#fff4da}
+body[data-screen=hub] .hub-mode-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+body[data-screen=hub] .hub-mode-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+body[data-screen=hub] .hub-mode-copy b{font-size:13px;letter-spacing:.045em;line-height:1.15;font-weight:850}
+body[data-screen=hub] .hub-mode-copy small{font-size:11px;line-height:1.3;color:#aebdca;font-weight:500}
+body[data-screen=hub] #deploy .hub-mode-copy small{color:#fff1dc}
+body[data-screen=hub] .hub-mode-arrow{font-size:22px;color:#e9c996}
+body[data-screen=hub] #hubpanel>.subtle{margin:2px 0 0;font-size:9px;letter-spacing:.075em;color:#95a6b4}
+body[data-screen=hub] #hub-brief{padding-top:10px;border-top:1px solid #64748044;font-size:9px;color:#95a6b4;letter-spacing:.08em;font-weight:700}
+body[data-screen=hub] #stage{order:1;min-width:0;height:auto;min-height:0;border:0;box-shadow:none;background:#101923}
+body[data-screen=hub] #view{inset:0}
+body[data-screen=hub] #stage .stagehead{padding:20px 24px;background:linear-gradient(180deg,#080e18c7,transparent);z-index:1}
+body[data-screen=hub] #stage .stagehead h2{font-size:22px;font-weight:800;letter-spacing:.045em}
+body[data-screen=hub] #stage #stagesub{font-size:11px;color:#a4b3c1}
+body[data-screen=hub] #stage .stagebadge{margin-top:49px;border:0;background:#101b25b0;color:#b4c5d0;font-size:9px}
+body[data-screen=hub] #stage #combat-audio{right:20px;top:12px}
+body[data-screen=hub] #stage .stagebottom{padding:44px 20px 20px;background:linear-gradient(0deg,#0b141df8,#0b141daa 65%,transparent)}
+body[data-screen=hub] #squadstrip{gap:5px;max-width:850px;margin:auto}
+body[data-screen=hub] .squadcard{position:relative;border:0;border-bottom:2px solid #72bcca;background:linear-gradient(110deg,#1c2c3ce0,#101a24e0);padding:8px;gap:9px;min-width:0;box-shadow:none}
+body[data-screen=hub] .squadcard.guardian{border-bottom-color:#e6b777}
+body[data-screen=hub] .squadcard.striker{border-bottom-color:#d29aa6}
+body[data-screen=hub] .squadportrait{width:49px;height:49px;border:0;border-radius:0}
+body[data-screen=hub] .squadcard b{font-size:clamp(10px,1vw,14px);letter-spacing:.05em}
+body[data-screen=hub] .squadcard small{font-size:10px;color:#b3c2ce}
+body[data-screen=hub] .hub-unit-index{margin-left:auto;align-self:flex-start;color:#8297a7;font-size:9px;letter-spacing:.06em}
+body[data-screen=hub] footer{padding:6px clamp(18px,3vw,48px);background:#0c141c;border-top:1px solid #53637033;min-height:27px;font-size:10px}
+@media(min-width:761px) and (max-height:720px){
+body[data-screen=hub] #hubpanel{padding:16px 22px;gap:7px}
+body[data-screen=hub] #hubpanel h1{font-size:clamp(35px,4vw,54px);margin:6px 0 10px}
+body[data-screen=hub] #hubpanel .hero p{font-size:12px;margin-bottom:12px}
+body[data-screen=hub] #hub-modes button{min-height:44px;padding:6px 10px}
+body[data-screen=hub] #hub-modes #deploy{min-height:54px}
+body[data-screen=hub] #hub-brief{padding-top:6px}
+}
+@media(max-width:1050px){
+body[data-screen=hub] #main{grid-template-columns:minmax(260px,32%) minmax(0,1fr)}
+body[data-screen=hub] #hubpanel{padding:20px}
+body[data-screen=hub] .squadportrait{width:37px;height:37px}
+body[data-screen=hub] .squadcard{padding:6px;gap:5px}
+body[data-screen=hub] .hub-unit-index{display:none}
+}
+@media(max-width:760px){
+body[data-screen=hub] #shell{height:auto;min-height:100dvh}
+body[data-screen=hub] .top{height:58px;padding:8px 12px;flex-wrap:nowrap}
+body[data-screen=hub] #hub-header-mark{display:none}
+body[data-screen=hub] #main{display:flex;flex-direction:column;overflow:visible}
+body[data-screen=hub] #stage{order:0;width:100%;height:clamp(310px,53dvh,500px);min-height:310px;flex:none}
+body[data-screen=hub] #hubpanel{order:1;padding:20px 18px;border:0;overflow:visible;gap:8px}
+body[data-screen=hub] #hubpanel h1{font-size:clamp(35px,10vw,46px)}
+body[data-screen=hub] .hub-title-break{display:inline}
+body[data-screen=hub] #hubpanel .hero p{max-width:100%;margin-bottom:13px}
+body[data-screen=hub] #stage .stagehead{padding:12px}
+body[data-screen=hub] #stage .stagehead h2{font-size:17px}
+body[data-screen=hub] #stage #combat-audio{top:64px;right:8px}
+body[data-screen=hub] #stage .stagebadge{margin-top:0}
+body[data-screen=hub] #stage .stagebottom{padding:26px 8px 9px}
+body[data-screen=hub] .squadcard{padding:5px;gap:4px}
+body[data-screen=hub] .squadportrait{width:30px;height:30px}
+body[data-screen=hub] .squadcard b{font-size:10px}
+body[data-screen=hub] .squadcard small{font-size:9px}
+body[data-screen=hub] footer{flex-wrap:wrap;padding:6px 12px}
+}
+@media(prefers-reduced-motion:reduce){body[data-screen=hub] #hub-modes button{transition:none}}
+`;document.head.append(style);
 })();
 
 /* V10: cinematic local round director */
@@ -733,4 +851,4 @@ function patchCombat(){
  const tag=s=>'<script type="module">'+s.replace(/<\/script/gi,'<\\/script')+'<\/script>';
  document.write(tag(a)+tag(u)+'<!--');
 }
-try{patchCombat()}catch(e){console.error('V20 baseline patch failed; retaining original review',e);const n=document.getElementById('status');if(n){const b=document.createElement('span');b.style.color='#ffb589';b.textContent=' · COMBAT UPDATE FAILED: '+e.message;n.after(b);}}
+try{patchCombat()}catch(e){console.error('V21 baseline patch failed; retaining original review',e);const n=document.getElementById('status');if(n){const b=document.createElement('span');b.style.color='#ffb589';b.textContent=' · COMBAT UPDATE FAILED: '+e.message;n.after(b);}}
