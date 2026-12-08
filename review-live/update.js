@@ -353,6 +353,18 @@ function patchCombat(){
  // Parse the exact transformed modules before injecting them. All V7 imports are single-line.
  const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
  for(const [name,code] of [['arena',a],['interface',u]]){try{new AsyncFunction(code.replace(/^import\s+.*;\s*$/gm,''));}catch(e){throw Error(name+' module preflight: '+e.message);}}
+ const bannerStyle=document.createElement('style');bannerStyle.textContent=`
+#roundcue[data-winner]{width:min(760px,94%);box-sizing:border-box;padding:16px 24px 13px;bottom:24px;background:linear-gradient(100deg,#09131eea,#172735fa 42%,#101722fa 70%,#09131eea);border:1px solid #778692;border-left:4px solid var(--win,#ffd28b);border-right:4px solid var(--win,#ffd28b);clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),calc(100% - 16px) 100%,16px 100%,0 calc(100% - 16px),0 16px)}
+#roundcue[data-winner] #cuetag{color:var(--win,#ffd28b);font-size:11px;letter-spacing:.22em}
+#roundcue[data-winner] #cuetitle{font-size:clamp(27px,4vw,48px);line-height:1.05;margin:6px 0;letter-spacing:.065em}
+#roundcue[data-winner] #cuedetail{font-size:clamp(12px,1.5vw,16px);margin:8px 0 0}
+#roundcue[data-winner] #lanetrack{margin-top:10px}
+#roundcue[data-winner] #lanetrack span{border-radius:0;min-height:28px}
+#resultoverlay .resultpanel{border:1px solid #9c875f;border-top:4px solid #ffd18a;box-shadow:0 25px 100px #000d}
+#resultoverlay #resulttitle{letter-spacing:.08em;font-weight:950}
+#resultoverlay #finalhistory{font-variant-numeric:tabular-nums}
+@media(max-width:600px){#roundcue[data-winner]{padding:12px 16px;bottom:12px}#roundcue[data-winner] #cuetitle{font-size:26px}}
+`;document.head.appendChild(bannerStyle);
  const tag=s=>'<script type="module">'+s.replace(/<\/script/gi,'<\\/script')+'<\/script>';
  document.write(tag(a)+tag(u)+'<!--');
 }
