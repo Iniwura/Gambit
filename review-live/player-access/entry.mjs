@@ -1,5 +1,10 @@
 import {Web3Auth,WEB3AUTH_NETWORK,WALLET_CONNECTORS,AUTH_CONNECTION} from '@web3auth/modal';
-import {createPlayerAccess} from './adapter.mjs';
-const access=createPlayerAccess({clientId:import.meta.env.VITE_WEB3AUTH_CLIENT_ID,authConnector:WALLET_CONNECTORS.AUTH,google:AUTH_CONNECTION.GOOGLE,makeClient:clientId=>new Web3Auth({clientId,web3AuthNetwork:WEB3AUTH_NETWORK.SAPPHIRE_DEVNET})});
-export const signIn=access.signIn;
-export const signOut=access.signOut;
+import {createPlayerAccess,loadPlayerConfig} from './adapter.mjs';
+let access=null,pending=null;
+async function instance(){
+ if(access)return access;
+ if(!pending)pending=(async()=>{const configured=import.meta.env.VITE_WEB3AUTH_CLIENT_ID?.trim();const config=configured?{clientId:configured}:await loadPlayerConfig(fetch,new URL('config.json',import.meta.url));return access=createPlayerAccess({clientId:config.clientId,authConnector:WALLET_CONNECTORS.AUTH,google:AUTH_CONNECTION.GOOGLE,makeClient:clientId=>new Web3Auth({clientId,web3AuthNetwork:WEB3AUTH_NETWORK.SAPPHIRE_DEVNET})});})().finally(()=>{pending=null;});
+ return pending;
+}
+export async function signIn(){return (await instance()).signIn();}
+export async function signOut(){if(pending)await pending; if(access)await access.signOut();}

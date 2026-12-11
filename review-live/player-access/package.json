@@ -6,7 +6,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "vite build"
+    "build": "vite build",
+    "test": "node --test adapter.test.mjs"
   },
   "dependencies": {
     "@web3auth/modal": "11.4.3"

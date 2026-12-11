@@ -20,6 +20,15 @@ export function createPlayerAccess({makeClient,authConnector,google,clientId}){
    return provider;
   }finally{busy=false;}
  }
- async function signOut(){if(busy)throw Error('Sign-in in progress');if(client){await client.logout();client=null;init=null;}}
+ async function signOut(){if(busy)throw Error('Sign-in in progress');if(client){await client.logout({cleanup:true});client=null;init=null;}}
  return Object.freeze({signIn,signOut});
+}
+
+/** The deployment config is public, but must belong to this game origin. */
+export async function loadPlayerConfig(fetchConfig,url){
+ const response=await fetchConfig(url,{cache:'no-store',credentials:'same-origin'});
+ if(!response.ok)throw Error('Player sign-in configuration not installed');
+ const data=await response.json();
+ if(!data||typeof data.clientId!=='string'||!data.clientId.trim()||/YOUR_|PLACEHOLDER/i.test(data.clientId)||data.clientId.length>512)throw Error('Developer sign-in configuration missing');
+ return Object.freeze({clientId:data.clientId.trim()});
 }
