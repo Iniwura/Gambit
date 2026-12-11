@@ -24,6 +24,8 @@ jobs:
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm test
       - run: pnpm run build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run test:browser
       - name: Assert deployable bundle
         run: |
           test -s dist/player-access/gambit-player-access.mjs

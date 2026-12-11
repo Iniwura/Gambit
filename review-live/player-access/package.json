@@ -7,7 +7,8 @@
   },
   "scripts": {
     "build": "vite build",
-    "test": "node --test adapter.test.mjs"
+    "test": "node --test adapter.test.mjs",
+    "test:browser": "node browser-smoke.mjs"
   },
   "dependencies": {
     "@web3auth/modal": "11.4.3",
@@ -16,7 +17,9 @@
     "@solana/client": "^1.7.0"
   },
   "devDependencies": {
-    "vite": "7.0.6"
+    "vite": "7.0.6",
+    "vite-plugin-node-polyfills": "0.24.0",
+    "@playwright/test": "1.57.0"
   },
   "packageManager": "pnpm@10.15.1"
 }
