@@ -32,6 +32,7 @@ jobs:
           cp config.dev.json dist/player-access/config.json
           cp login-test.html dist/player-access/login-test.html
           cp fhe-test.html dist/player-access/fhe-test.html
+          cp invitation-test.html dist/player-access/invitation-test.html
       - uses: actions/upload-artifact@v4
         with:
           name: gambit-player-access-preview

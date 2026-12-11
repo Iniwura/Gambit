@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "vite build",
-    "test": "node --test adapter.test.mjs",
+    "test": "node --test adapter.test.mjs invitation.test.mjs",
     "test:browser": "node browser-smoke.mjs"
   },
   "dependencies": {

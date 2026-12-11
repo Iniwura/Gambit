@@ -11,3 +11,5 @@ export function signIn(){if(!access)throw Error('Initialize player access before
 export async function signOut(){if(pending)await pending; if(access)await access.signOut();}
 
 export async function testEncryption(provider,onStatus){const probe=await import('./fhe-probe.mjs');return probe.testEncryption(provider,onStatus);}
+
+export async function createInvitationSession(provider){return (await import('./create-invitation.mjs')).createInvitationSession(provider);}
