@@ -1,0 +1,17 @@
+{
+  "name": "gambit-player-access",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@web3auth/modal": "11.4.3"
+  },
+  "devDependencies": {
+    "vite": "7.0.6"
+  }
+}
