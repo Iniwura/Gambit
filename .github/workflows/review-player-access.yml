@@ -20,13 +20,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
-      - run: npm test
-      - run: npm run build
+      - run: npm install --global pnpm@10.15.1
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm test
+      - run: pnpm run build
       - name: Assert deployable bundle
         run: |
           test -s dist/player-access/gambit-player-access.mjs
-          cp config.example.json dist/player-access/config.json
+          cp config.dev.json dist/player-access/config.json
       - uses: actions/upload-artifact@v4
         with:
           name: gambit-player-access-preview
