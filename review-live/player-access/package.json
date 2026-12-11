@@ -14,7 +14,9 @@
     "@web3auth/modal": "11.4.3",
     "viem": "^2.45.0",
     "@solana/kit": "^6.5.0",
-    "@solana/client": "^1.7.0"
+    "@solana/client": "^1.7.0",
+    "@zama-fhe/sdk": "3.8.0",
+    "ethers": "6.16.0"
   },
   "devDependencies": {
     "vite": "7.0.6",

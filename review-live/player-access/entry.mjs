@@ -9,3 +9,5 @@ async function instance(){
 export async function initialize(){return (await instance()).initialize();}
 export function signIn(){if(!access)throw Error('Initialize player access before signing in');return access.signIn();}
 export async function signOut(){if(pending)await pending; if(access)await access.signOut();}
+
+export async function testEncryption(provider,onStatus){const probe=await import('./fhe-probe.mjs');return probe.testEncryption(provider,onStatus);}

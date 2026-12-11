@@ -1,0 +1,12 @@
+import {keccak256} from 'ethers';
+import {createArenaV4SdkSession} from './engine/src/arena/v4-sdk-session.ts';
+import {encodeArenaV4EncryptedOrder,readArenaV4SelectedAccount} from './engine/src/arena/v4-fhe-preparation.mjs';
+const PIN=Object.freeze({"address":"0x5F9e0030233370a913780EC9CCb58183C4672c13","runtimeHash":"0x6f58a369687239e1398f8f5d943825b59a1c47326fd450171ec78e150408544d","chainId":11155111});
+const order=Object.freeze({plans:[{base:0,trigger:1,response:2},{base:1,trigger:2,response:0},{base:2,trigger:0,response:1}],formation:0,stakeSector:null});
+let running=false;
+export async function testEncryption(wallet,onStatus=()=>{}){
+ if(running)throw Error('Encryption is already running');running=true;const controller=new AbortController();let session,timer;
+ const check=()=>{if(controller.signal.aborted)throw Error('Encryption cancelled or timed out');};
+ const work=async()=>{onStatus('Checking selected account and pinned Sepolia contract…');const actor=await readArenaV4SelectedAccount(wallet,controller.signal);check();session=await createArenaV4SdkSession(wallet,controller.signal);check();if(session.actor!==actor)throw Error('Account changed');const code=await session.provider.getCode(PIN.address);check();if(code==='0x'||keccak256(code)!==PIN.runtimeHash)throw Error('Contract runtime mismatch');const values=encodeArenaV4EncryptedOrder(order).values.map(v=>({...v}));if(values.length!==11)throw Error('Incorrect input count');onStatus('Encrypting eleven practice values with Zama…');const started=performance.now();const result=await session.sdk.encrypt({contractAddress:PIN.address,userAddress:actor,values});check();if(await readArenaV4SelectedAccount(wallet,controller.signal)!==actor)throw Error('Account changed');check();if(!Array.isArray(result?.encryptedValues)||result.encryptedValues.length!==11||result.encryptedValues.some(h=>!/^0x[0-9a-f]{64}$/i.test(h)||/^0x0{64}$/i.test(h))||!/^0x(?:[0-9a-f]{2})+$/i.test(result.inputProof)||result.inputProof.length>32770)throw Error('Invalid ciphertext/proof response');return Object.freeze({count:11,proofBytes:(result.inputProof.length-2)/2,elapsedMs:Math.round(performance.now()-started),actor,signed:false,sent:false});};
+ try{return await Promise.race([work(),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('Encryption timed out; reload before retrying'));},180000);})]);}finally{clearTimeout(timer);controller.abort();try{session?.sdk.terminate();}finally{session?.provider.destroy();running=false;}}
+}
